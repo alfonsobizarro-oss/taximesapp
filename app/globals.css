@@ -348,6 +348,18 @@ html[data-season="christmas"] .xmas-greeting{display:flex;align-items:center;gap
 .xmas-greeting small{font-size:13px}
 html[data-theme="light"] .xmas-greeting{color:#3d1230}
 html[data-theme="light"] .xmas-greeting small{color:#5d5468}
+/* Saludo compacto de Inicio (navideño en temporada, breve el resto del año) */
+html[data-season="christmas"] .xmas-greeting.compact{gap:10px;margin:0 0 12px;padding:9px 14px;border-radius:10px;font-size:17px}
+.xmas-greeting.compact strong{font-size:15px}
+.xmas-greeting.compact small{font-size:12px;text-transform:capitalize}
+.home-greeting-normal{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:9px 14px;border-radius:10px;border:1px solid rgba(237,0,140,.28);background:linear-gradient(100deg,rgba(237,0,140,.10),rgba(139,34,177,.09) 45%,rgba(0,202,232,.10))}
+.home-greeting-normal>div{flex:1;display:grid;gap:1px}
+.home-greeting-normal strong{font-size:15px;color:inherit}
+.home-greeting-normal small{font-size:12px;text-transform:capitalize}
+html[data-theme="light"] .home-greeting-normal{color:#3d1230}
+html[data-theme="light"] .home-greeting-normal small{color:#5d5468}
+html[data-season="christmas"] .home-greeting-normal{display:none}
+@media print{.home-greeting-normal{display:none!important}}
 .welcome-brand .xmas-greeting{margin-top:26px;max-width:430px;color:#fff}
 .welcome-brand .xmas-greeting small{color:#d9cfe3}
 .reservations>.xmas-garland{max-width:none;margin-bottom:2px}
@@ -436,7 +448,7 @@ html[data-theme="dark"] .fleet-req.none{background:transparent;color:#cdbfd8}
 .nav-icon svg{width:24px!important;height:24px!important}
 .nav-item[data-active=true]{box-shadow:inset 4px 0 #ed008c,0 6px 18px #00000014!important}
 .quick-menu{margin:8px 0 6px}
-.quick-menu-title{margin-top:18px}
+.quick-menu-title{margin-top:6px}
 .quick-menu-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:14px}
 .quick-menu-button{position:relative;overflow:hidden;min-height:132px;display:flex;align-items:center;gap:16px;text-align:left;padding:20px;border-radius:18px;border:1.5px solid #e7dcea;background:linear-gradient(145deg,#fff,#fdf2f8 58%,#e8fbff);color:#241a30;box-shadow:0 8px 24px #4a103b12;transition:transform .15s,border-color .15s,box-shadow .15s}
 .quick-menu-button:after{content:'';position:absolute;right:-42px;top:-52px;width:130px;height:130px;border-radius:50%;background:radial-gradient(circle,#00cae833,transparent 68%);pointer-events:none}

@@ -102,12 +102,22 @@ export function ChristmasHat() {
   );
 }
 
-export function ChristmasGreeting({ lang = "es" }: { lang?: string }) {
+export function ChristmasGreeting({
+  lang = "es",
+  name,
+  compact = false,
+}: {
+  lang?: string;
+  name?: string;
+  compact?: boolean;
+}) {
+  const first = name?.trim().split(" ")[0];
+  const who = first || (lang === "ca" ? "equip Taximés" : "equipo Taximés");
   return (
-    <div className="xmas-greeting" role="note">
+    <div className={"xmas-greeting" + (compact ? " compact" : "")} role="note">
       <span aria-hidden="true">🎄</span>
       <div>
-        <strong>{lang === "ca" ? "Bon Nadal, equip Taximés!" : "¡Feliz Navidad, equipo Taximés!"}</strong>
+        <strong>{lang === "ca" ? `Bon Nadal, ${who}!` : `¡Feliz Navidad, ${who}!`}</strong>
         <small>
           {lang === "ca"
             ? "Gràcies per moure Barcelona també aquestes festes. 🚕✨"
@@ -116,5 +126,43 @@ export function ChristmasGreeting({ lang = "es" }: { lang?: string }) {
       </div>
       <span aria-hidden="true">⭐</span>
     </div>
+  );
+}
+
+/**
+ * Saludo compacto de Inicio: en temporada navideña, el mensaje de Navidad
+ * más pequeño con el nombre del usuario; fuera de temporada, un saludo
+ * breve equivalente con la fecha. El CSS muestra uno u otro según
+ * data-season, así los botones de menú quedan arriba todo el año.
+ */
+export function HomeGreeting({
+  lang = "es",
+  name,
+  dateLabel,
+}: {
+  lang?: string;
+  name?: string;
+  dateLabel?: string;
+}) {
+  const first = name?.trim().split(" ")[0] || "";
+  return (
+    <>
+      <div className="xmas-greeting compact home-greeting" role="note">
+        <span aria-hidden="true">🎄</span>
+        <div>
+          <strong>
+            {lang === "ca" ? `Bon Nadal, ${first}!` : `¡Feliz Navidad, ${first}!`}
+          </strong>
+          {dateLabel ? <small>{dateLabel}</small> : null}
+        </div>
+        <span aria-hidden="true">⭐</span>
+      </div>
+      <div className="home-greeting home-greeting-normal" role="note">
+        <div>
+          <strong>{lang === "ca" ? `Hola, ${first}` : `Hola, ${first}`}</strong>
+          {dateLabel ? <small>{dateLabel}</small> : null}
+        </div>
+      </div>
+    </>
   );
 }
