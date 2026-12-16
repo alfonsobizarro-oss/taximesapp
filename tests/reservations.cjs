@@ -18,7 +18,7 @@ const ev=act(s,mono,{type:'reservation.release',id:r.id,reason:'Avería'},now);a
 assert.throws(()=>act(s,mono,{type:'reservation.republish',id:r.id},now));assert.throws(()=>act(s,mono,{type:'reservation.confirm',id:r.id,revision:r.revision},now));
 act(s,admin,{type:'reservation.republish',id:r.id},now);assert.equal(r.assignedTo,null);assert.equal(r.releaseRequest,null);
 for(const type of ['chat.send','document.read','shift.create','member.edit','user.update','import'])assert.throws(()=>apply(s,mono,{type}));
-for(const key of ['members','shifts','incidents','messages','polls','documents','audit','coverageRequests'])assert.deepEqual(visible(s,mono)[key],[]);
+for(const key of ['shifts','incidents','messages','polls','documents','audit','coverageRequests'])assert.deepEqual(visible(s,mono)[key],[]);assert.deepEqual(visible(s,mono).members.map(m=>m.id),['m']);
 assert.throws(()=>act(s,mono,{type:'reservation.authorize',userId:'both'},now));
 act(s,admin,{type:'reservation.authorize',userId:'both',memberId:'m',status:'active',reservationTypes:['ADAPTADO']},now);assert.deepEqual(both.reservationTypes,['ADAPTADO']);
 act(s,admin,{type:'reservation.cancel',id:r.id,reason:'Cliente cancela'},now);assert.equal(visible(s,mono).reservations.length,0);

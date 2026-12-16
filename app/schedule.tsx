@@ -7,6 +7,7 @@ import {coverage, dateAdd, isAdmin, monday, type Item, type State} from '@/lib/m
 import {coveringShifts} from '@/lib/advisers';
 import {clockLabel, dayCoverage, draftTimes, durationLabel, shiftControls, type ShiftDraft} from '@/lib/schedule';
 import QuickShift from './quick-shift';
+import Duty24 from './duty-24';
 
 type Props = {
   coordinationReady?: boolean;
@@ -100,6 +101,7 @@ export default function Schedule({state, user, week, onWeekChange, lang, busy, a
     </div><button className="primary schedule-join" disabled={busy || user.status !== 'active'} onClick={() => create()}><Plus size={24}/>{t('APUNTARME AL CUADRANTE', 'APUNTAR-ME AL QUADRANT')}</button></div>
 
     <QuickShift state={state} user={user} lang={lang} busy={busy} act={act}/>
+    <Duty24 state={state} user={user} lang={lang} busy={busy} act={act}/>
     <div className="schedule-week-nav"><button className="secondary" aria-label={t('Semana anterior', 'Setmana anterior')} onClick={() => onWeekChange(dateAdd(week, -7))}><ChevronLeft/></button>
       <strong aria-live="polite">{dateLabel(week)} — {dateLabel(dateAdd(week, 6))}</strong>
       <button className="secondary" aria-label={t('Semana siguiente', 'Setmana següent')} onClick={() => onWeekChange(dateAdd(week, 7))}><ChevronRight/></button>

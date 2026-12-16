@@ -33,7 +33,8 @@ for (const directory of ['lib', 'supabase/functions/taximes-api']) {
     s.shifts=[{userId:newcomer.id,start:'2026-10-01T08:00',end:'2026-10-01T10:00',status:'confirmed'}];
     assert.deepEqual(coveringShifts(s),[],'Associated users must not provide staff coverage');
     const view=visible(s,newcomer);
-    for (const key of ['members','incidents','messages','documents','shifts','polls','audit','coverageRequests','adviserStatuses','substitutions']) assert.deepEqual(view[key],[]);
+    for (const key of ['incidents','messages','documents','shifts','polls','audit','coverageRequests','adviserStatuses','substitutions']) assert.deepEqual(view[key],[]);
+    assert.deepEqual(view.members.map(m=>m.id),['real'],'reservation user sees only own member record');
     assert.equal(view.users.length,1); assert.equal(view.reservationMail,undefined);
   }
   s.notifications=[{id:'own',section:'reservations',target:'new',readBy:[]},{id:'other',section:'reservations',target:'adviser',readBy:[]},{id:'global',section:'reservations',target:'all',readBy:[]},{id:'staff',section:'chat',target:'new',readBy:[]}];

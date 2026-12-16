@@ -275,3 +275,45 @@ html[data-theme="light"] .now-dialog input,html[data-theme="light"] .now-dialog 
 html[data-theme="light"] .restriction-status small,html[data-theme="light"] .restriction-card small{color:#6d6379}
 html[data-theme="light"] .restriction-history summary{color:#006b83}
 html[data-theme="light"] select{background:#fff;color:#243149;border-color:#cbbcd8}
+
+/* Fase 2 mezcla: pestañas móviles, disponibilidad 24 h y contraste claro. */
+.mobile-tabs{display:none}
+@media(max-width:767px){
+.mobile-tabs{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--card,#fff);border-top:1px solid var(--border,#e7e0ee);padding:6px 4px calc(6px + env(safe-area-inset-bottom));gap:2px}
+.mobile-tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px;border-radius:9px;font-size:11px;font-weight:600;color:inherit;position:relative;background:none;border:0;cursor:pointer}
+.mobile-tabs button.selected{background:linear-gradient(90deg,#fbe7f4,#e3f9fc);color:#7c0047}
+.mobile-tabs button b{position:absolute;top:2px;right:calc(50% - 20px);background:#e9288c;color:#fff;border-radius:10px;padding:0 5px;font-size:11px}
+.content{padding-bottom:96px}
+.app-footer{padding-bottom:86px}
+}
+html[data-theme="dark"] .mobile-tabs{background:#0b090e;border-top-color:#352b3e;color:#e7dfee}
+html[data-theme="dark"] .mobile-tabs button.selected{background:linear-gradient(90deg,#4a103b,#123945);color:#fff}
+.duty24{background:var(--card,#fff);border:1px solid var(--border,#e7e0ee);border-radius:12px;padding:18px;margin:16px 0}
+.duty24 h2{margin:0 0 6px}.duty24 p{margin:0 0 12px;font-size:14px}
+.duty24 ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.duty24 li{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.duty24-name{flex:1;min-width:160px;display:grid}.duty24-name small{font-size:13px}
+.duty24 li.off{opacity:.72}
+/* Contraste tema claro: idioma, perfil y textos secundarios. */
+html[data-theme="light"] .top-actions,html[data-theme="light"] .language,html[data-theme="light"] .notification-button{color:#4a4157}
+html[data-theme="light"] .language{color:#7c0047;font-weight:800}
+html[data-theme="light"] .language span{color:#006b83;font-weight:700}
+html[data-theme="light"] .breadcrumb [data-sidebar=trigger]{color:#4a4157}
+html[data-theme="light"] .topbar .avatar{background:#fbe8f4;color:#a20061}
+html[data-theme="light"] .profile strong{color:#241a30}
+html[data-theme="light"] .profile small,html[data-theme="light"] .sidebar-note small{color:#5d5468}
+html[data-theme="light"] small,html[data-theme="light"] .page-heading p:not(.eyebrow),html[data-theme="light"] .eyebrow,html[data-theme="light"] .stat>div,html[data-theme="light"] .stat>p,html[data-theme="light"] .row-main small,html[data-theme="light"] .document-summary p,html[data-theme="light"] .document-card p,html[data-theme="light"] .padded>p,html[data-theme="light"] .demo-user,html[data-theme="light"] .app-footer{color:#5d5468}
+html[data-theme="light"] input::placeholder,html[data-theme="light"] textarea::placeholder{color:#6d6379;opacity:1}
+html[data-theme="light"] .nav-caption{color:#6d6379}
+html[data-theme="light"] .duty24 p,html[data-theme="light"] .duty24-name small{color:#5d5468}
+.location-share{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--card,#fff);border:1px solid var(--border,#e7e0ee);border-radius:12px;padding:16px 18px;margin:16px 0}
+.location-share>div{flex:1;min-width:220px;display:grid;gap:4px}
+.location-share small{font-size:13px}
+.location-list{display:grid;gap:18px}
+.location-card iframe{width:100%;height:320px;border:0;border-radius:10px;margin-top:12px}
+html[data-theme="light"] .location-share small{color:#5d5468}
+.vehicle-photo{width:84px;height:52px;object-fit:cover;border-radius:8px;display:block;background:#111}
+.vehicle-photo.large{width:100%;height:auto;aspect-ratio:16/9;max-height:240px;margin-bottom:14px}
+.vehicle-photo.fallback{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:linear-gradient(140deg,#17141d,#2b1630);color:#ffd60a;font-size:22px;text-align:center;padding:6px}
+.vehicle-photo.fallback small{color:#f4f1f7;font-size:11px;line-height:1.2}
+.vehicle-cell{display:flex;align-items:center;gap:12px}
