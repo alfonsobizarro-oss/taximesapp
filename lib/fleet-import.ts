@@ -7,13 +7,20 @@
 //   Nombre Flota, Nº Vehiculo, Licencia, Matrícula, Codigo de la marca,
 //   Descripcion (marca), Codigo del modelo, Descripcion (modelo), id Turno,
 //   Nombre Turno, id Libranza, Nombre Libranza, Teléfono, Cuota,
-//   Nombre Cuota, Momento alta/baja/matricula, Correo electrónico,
-//   N. pasajeros, N. Maletas, Requisitos Especiales,
+//   Nombre Cuota, Momento alta, Momento baja, Momento matricula,
+//   Correo electrónico, N. pasajeros, N. Maletas, Requisitos Especiales,
 //   Requerimientos destacados, ...
 //   Ojo: hay DOS columnas «Descripcion» (marca y modelo, en ese orden);
 //   un mapa cabecera->columna se quedaría solo con la última.
+//   Es la base histórica completa (todos los que han pasado), no solo
+//   los de alta: criterio confirmado por Alfonso el 2026-12-16,
+//   de alta = sin fecha de baja (o con baja futura); con baja ya
+//   pasada, de baja. En diciembre de 2026 salen 178 de alta y 641
+//   de baja sobre 819 fichas.
 
 type Row = Record<string, any>;
+
+export type FleetImport = {members: Row[]; historical: boolean};
 
 const normal = (x: any) => String(x ?? '').normalize('NFD')
   .replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -21,7 +28,50 @@ const normal = (x: any) => String(x ?? '').normalize('NFD')
 const splitRequirements = (value: string) => value
   .split(/[,;|\n]/).map(x => x.trim()).filter(Boolean);
 
-export function parseFleetRows(headers: string[], rows: string[][]): Row[] {
+// Fecha de celda a «YYYY-MM-DD». Acepta ISO, dd/mm/yyyy (también con
+// guiones o puntos y años mal escritos tipo 30/06/0220, que se respeta
+// tal cual y cuenta como pasada), la cadena de Date que devuelve
+// ExcelJS en cell.text y el número de serie de Excel.
+export function parseFleetDate(value: string): string {
+  const text = String(value ?? '').trim();
+  if (!text) return '';
+  const iso = (year: number, month: number, day: number) => {
+    if (month < 1 || month > 12 || day < 1 || day > 31) return '';
+    return String(year).padStart(4, '0') + '-'
+      + String(month).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+  };
+  let match = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (match) return iso(Number(match[1]), Number(match[2]), Number(match[3]));
+  match = text.match(/^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{4})/);
+  if (match) return iso(Number(match[3]), Number(match[2]), Number(match[1]));
+  if (/^\d+(\.\d+)?$/.test(text)) {
+    const serial = Number(text);
+    if (serial > 20000 && serial < 80000) {
+      const date = new Date(Date.UTC(1899, 11, 30) + Math.floor(serial) * 86400000);
+      return date.toISOString().slice(0, 10);
+    }
+    return '';
+  }
+  const parsed = new Date(text);
+  if (!Number.isNaN(parsed.getTime())) {
+    return iso(parsed.getUTCFullYear(), parsed.getUTCMonth() + 1, parsed.getUTCDate());
+  }
+  return '';
+}
+
+// Criterio de estado, en un solo sitio para poder ajustarlo: de alta
+// si no hay fecha de baja o la baja es futura; de baja si ya pasó
+// (la baja de hoy ya cuenta como baja).
+export function fleetStatus(leftAt: string, today: string): string {
+  return leftAt && leftAt <= today ? 'inactive' : 'active';
+}
+
+export function parseFleetRows(
+  headers: string[], rows: string[][], today: Date | string = new Date(),
+): FleetImport {
+  const todayIso = typeof today === 'string'
+    ? parseFleetDate(today) || today.slice(0, 10)
+    : today.toISOString().slice(0, 10);
   const heads = headers.map(normal);
   const first = (names: string[]) => {
     for (const name of names) {
@@ -63,7 +113,13 @@ export function parseFleetRows(headers: string[], rows: string[][]): Row[] {
     driverNumber: first(['nconductor', 'numeroconductor']),
     passengers: first(['npasajeros', 'numeropasajeros', 'pasajeros', 'plazas', 'places']),
     model: first(['modelo', 'modelovehiculo']),
+    joinedAt: first(['momentoalta', 'fechaalta']),
+    leftAt: first(['momentobaja', 'fechabaja']),
+    plateAt: first(['momentomatricula', 'fechamatricula']),
   };
+  // Con Momento alta y Momento baja el archivo es la base histórica
+  // completa; sin esas columnas es el listado mensual de los de alta.
+  const historical = cols.joinedAt >= 0 && cols.leftAt >= 0;
   if (cols.fleet < 0 || cols.name < 0) {
     throw Error('Se necesitan las columnas Flota y Nombre Flota (o Titular).');
   }
@@ -110,6 +166,8 @@ export function parseFleetRows(headers: string[], rows: string[][]): Row[] {
       }
     }
 
+    const joinedAt = parseFleetDate(get(cols.joinedAt));
+    const leftAt = parseFleetDate(get(cols.leftAt));
     const values: Row = {
       fleet,
       license: get(cols.license),
@@ -118,16 +176,22 @@ export function parseFleetRows(headers: string[], rows: string[][]): Row[] {
       model,
       email: get(cols.email),
       phone: get(cols.phone),
+      joinedAt,
+      leftAt,
+      plateAt: parseFleetDate(get(cols.plateAt)),
+      status: fleetStatus(leftAt, todayIso),
       requirements,
     };
     let member = map.get(fleet);
     if (member) {
-      for (const key of ['name', 'license', 'plate', 'model']) {
+      for (const key of ['name', 'license', 'plate', 'model',
+        'joinedAt', 'leftAt', 'plateAt']) {
         if (member[key] && values[key] && member[key] !== values[key]) {
           throw Error('Datos contradictorios en flota ' + fleet);
         }
         if (!member[key]) member[key] = values[key];
       }
+      member.status = fleetStatus(member.leftAt, todayIso);
       if (!member.email) member.email = values.email;
       if (!member.phone) member.phone = values.phone;
       for (const value of requirements) {
@@ -156,5 +220,5 @@ export function parseFleetRows(headers: string[], rows: string[][]): Row[] {
     }
   });
   if (!map.size) throw Error('No se han encontrado vehículos de flota');
-  return [...map.values()];
+  return {members: [...map.values()], historical};
 }
