@@ -32,6 +32,15 @@ for (const directory of ['lib', 'supabase/functions/taximes-api']) {
   assert.equal(newcomer.memberId, 'real-3835'); assert.equal(newcomer.fleet, '3835');
   assert.equal(newcomer.name, 'Titular Real'); assert.equal(newcomer.phone, '645000000'); assert.equal(newcomer.email, 'titular@x');
 
+  // Alta por número: una ficha de baja no se puede vincular, solo consultar.
+  s.members.push({id:'real-4000', fleet:'4000', name:'Titular Baja', plate:'9999ZZZ', status:'inactive', demo:false,
+    drivers:[{id:'d2', name:'Titular Baja', phone:'645111111'}], history:[], restrictions:[]});
+  const newcomer2 = {id:'new2', name:'New2', role:'pending', status:'pending', email:'new2@x'};
+  s.users.push(newcomer2);
+  assert.throws(() => apply(s, admin, {type:'user.update', id:'new2', role:'delegate', status:'active', fleetNumber:'4000'}), /está de baja.*solo se puede consultar/);
+  assert.throws(() => apply(s, admin, {type:'user.update', id:'new2', role:'reservation', status:'active', fleetNumber:'4000', reservationTypes:['ADAPTADO']}), /está de baja.*solo se puede consultar/);
+  assert.equal(newcomer2.memberId, undefined); assert.equal(newcomer2.status, 'pending');
+
   // Disponibilidad 24 h: propio o admin; otro delegado no.
   assert.throws(() => apply(s, other, {type:'delegate.availability', userId:'del', onDuty:false}), /propia disponibilidad/);
   apply(s, delegate, {type:'delegate.availability', onDuty:false});
