@@ -4,6 +4,7 @@ import {useEffect, useState} from 'react';
 import {Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle} from '@/components/ui/dialog';
 import {advisersNow, addMinutes, madridMinute, nextMinute} from '@/lib/advisers';
 import {isAdmin, type Item, type State} from '@/lib/model';
+import QuickShift from './quick-shift';
 
 type Props = {
   state: State; user: Item; lang: string; busy: boolean; ready: boolean;
@@ -85,6 +86,7 @@ export default function AdvisersNow({state, user, lang, busy, ready, clockOffset
       </div>}
     </div>
 
+    <QuickShift state={state} user={user} lang={lang} busy={busy} act={act} today={at.slice(0, 10)}/>
     {!ready && <p className="now-note">{t('La cobertura se puede consultar. Estados y sustituciones estarán disponibles cuando se active la actualización del servidor.', 'Pots consultar la cobertura. Els estats i les substitucions estaran disponibles quan s’activi l’actualització del servidor.')}</p>}
     {own ? <section className="now-actions"><h2>{t('Mi estado', 'El meu estat')}</h2><div className="now-status-buttons">{Object.entries(statusLabels).map(([status, labels]) => <button className={own.status === status ? 'primary' : 'secondary'} key={status} disabled={busy || !ready} aria-pressed={own.status === status} onClick={() => act({type: 'adviser.status', status})}>{labels[lang === 'ca' ? 1 : 0]}</button>)}</div><small>{t('Ocupado y Ausente siguen contando como cobertura. Fuera del horario, tu estado se desactiva automáticamente.', 'Ocupat i Absent continuen comptant com a cobertura. Fora de l’horari, l’estat es desactiva automàticament.')}</small></section> : <p className="now-note">{t('Estás fuera de horario. Puedes apuntarte al Cuadrante o aceptar una sustitución.', 'Ets fora d’horari. Pots apuntar-te al Quadrant o acceptar una substitució.')}</p>}
     {!!activeShifts.length && <button className="secondary now-wide" disabled={busy || !ready} onClick={() => request()}>{t('🔄 NECESITO SUSTITUTO', '🔄 NECESSITO SUBSTITUT')}{admin && !own ? t(' · Gestionar solicitud', ' · Gestiona una sol·licitud') : ''}</button>}

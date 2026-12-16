@@ -41,8 +41,8 @@ case 'poll.create': {admin();const options=Array.isArray(a.options)?a.options.ma
 case 'poll.vote': {const v=find(s.polls,a.id);if(Date.parse(v.closes)<Date.now())throw Error('La encuesta está cerrada.');if(!Number.isInteger(a.option)||!v.options[a.option])throw Error('Opción no válida.');v.votes=v.votes.filter((r:Item)=>r.userId!==u.id);v.votes.push({userId:u.id,option:a.option});break}
 case 'user.update': {
 admin();const v=find(s.users,a.id);
-if(v.role==='root'||v.id===u.id)throw Error('No puedes modificar el administrador principal ni tu propio acceso.');
-if((v.role==='admin'||a.role==='admin')&&u.role!=='root')throw Error('Solo el administrador principal puede gestionar administradores.');
+if(v.role==='root'||v.id===u.id)throw Error('No puedes modificar el superadministrador ni tu propio acceso.');
+if((v.role==='admin'||a.role==='admin')&&u.role!=='root')throw Error('Solo el superadministrador puede gestionar administradores.');
 if(!['admin','delegate','reservation','pending'].includes(a.role)||!['active','blocked','pending'].includes(a.status)||(a.role==='pending'&&a.status==='active'))throw Error('Selecciona un perfil antes de aprobar el acceso.');
 if(a.role==='reservation')return applyReservations(s,u,{...a,type:'reservation.authorize',userId:v.id});
 v.role=a.role;v.status=a.status;delete v.reservationTypes;delete v.memberId;

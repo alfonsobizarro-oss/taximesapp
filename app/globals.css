@@ -159,6 +159,12 @@ h2,h3,.panel-heading h2,.stat>strong,.row-main strong{color:#f4f1f7}.stat>div,.s
 .flex-schedule button,.schedule-dialog button{min-height:48px}
 .flex-schedule button:focus-visible,.schedule-dialog button:focus-visible,.schedule-dialog input:focus-visible,.schedule-dialog select:focus-visible{outline:3px solid #00cce8;outline-offset:3px}
 .flex-schedule .schedule-join{min-height:58px;font-size:15px;padding:16px 22px}
+.quick-shift{display:grid;gap:12px;padding:16px;margin-bottom:16px;background:#211827;border:1px solid #60436b;border-radius:12px}
+.quick-shift-pending{border-color:#cc3963;background:#2b1626}
+.quick-shift-warning{display:flex;align-items:center;gap:8px;margin:0;font-weight:700;color:#ffd7e6}
+.quick-shift-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.quick-shift-buttons button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;white-space:normal;line-height:1.3;text-align:center}
+@media(max-width:767px){.quick-shift-buttons{grid-template-columns:1fr}}
 .schedule-week-nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
 .schedule-week-nav>strong{flex:1;text-align:center;font-size:15px}
 .schedule-week-nav>button:first-child,.schedule-week-nav>button:nth-child(3){padding:10px;min-width:48px}

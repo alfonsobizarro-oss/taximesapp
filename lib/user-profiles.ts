@@ -2,7 +2,7 @@ import {type Item} from './model';
 
 export function profileLabel(user: Item, lang = 'es') {
   const labels: Record<string, [string, string]> = {
-    root: ['Administrador principal', 'Administrador principal'],
+    root: ['Superadministrador', 'Superadministrador'],
     admin: ['Administrador', 'Administrador'],
     delegate: ['Asesor de Flota', 'Assessor de Flota'],
     reservation: ['Asociado', 'Associat'],

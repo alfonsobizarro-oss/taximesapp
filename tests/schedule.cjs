@@ -85,3 +85,24 @@ console.log('PASS: free times, multiple slots, midnight/year boundaries, overlap
 apply(state, advisor, {type: 'shift.delete', id: state.shifts[1].id});
 assert.equal(state.shifts[1].status, 'cancelled');
 console.log('PASS: own edit/soft delete, foreign edit/delete denied, capability rollout guard.');
+
+// Apunte diario rápido día/noche (mezcla con el formato de la app de Muse).
+const {quickShiftRange, hasShiftToday, hasQuickShift} = load('lib/quick-shift.ts');
+assert.deepEqual(quickShiftRange('day', day), {start: day + 'T06:00', end: day + 'T18:00'});
+assert.deepEqual(quickShiftRange('night', day), {start: day + 'T18:00', end: '2026-09-29T06:00'});
+assert.deepEqual(quickShiftRange('night', '2026-12-31'), {start: '2026-12-31T18:00', end: '2027-01-01T06:00'});
+const quickState = model.seed(rootUser);
+quickState.users.push(advisor);
+quickState.shifts = [];
+assert.equal(hasShiftToday(quickState.shifts, advisor.id, day), false);
+const night = quickShiftRange('night', day);
+apply(quickState, advisor, {type: 'shift.create', userId: advisor.id, start: night.start, end: night.end});
+assert.equal(hasShiftToday(quickState.shifts, advisor.id, day), true);
+assert.equal(hasQuickShift(quickState.shifts, advisor.id, 'night', day), true);
+assert.equal(hasQuickShift(quickState.shifts, advisor.id, 'day', day), false);
+assert.equal(hasShiftToday(quickState.shifts, other.id, day), false);
+quickState.shifts[0].status = 'cancelled';
+assert.equal(hasShiftToday(quickState.shifts, advisor.id, day), false);
+assert.equal(hasQuickShift(quickState.shifts, advisor.id, 'night', day), false);
+assert.deepEqual(model.categories, ['Limpieza', 'Devolución de servicio', 'Uniforme', 'Faltas de respeto', 'Varios']);
+console.log('PASS: quick day/night sign-up ranges, today detection, duplicate guard, default incident categories.');
