@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 const assert = require('node:assert/strict');
 const load = require('./load.cjs');
-const {parseFleetRows} = load('lib/fleet-import.ts');
+const {parseFleetRows, parseFleetDate} = load('lib/fleet-import.ts');
 
 // Formato real de diciembre de 2026, con fila inventada: dos columnas
 // «Descripcion» (marca y modelo), requerimientos en dos columnas y
@@ -15,23 +15,52 @@ const decemberHeaders = ['', 'Nombre empresa', 'Flota', 'Nombre Flota', 'Nº Veh
   'GPS interno permitido', 'Software terminal'];
 const decemberRow = ['', 'Empresa Ejemplo', '9001', 'Titular Ejemplo', '1', '12345',
   '0000XXX', '74', 'Volkswagen', '915', 'Caddy', '1', 'Día', '1', 'Lunes',
-  '600000000', '1', 'Cuota', '', '', '', 'titular@ejemplo.invalid', '6', '3',
+  '600000000', '1', 'Cuota', '2020-06-05', '', '31/03/2021', 'titular@ejemplo.invalid', '6', '3',
   'PRIORITY,ADAPTADO,8 pax,4 PASAJEROS,Monovolumen 6pax 3 maletas',
   'ADAPTADO,Monovolumen 6pax 3 maletas', '', '', ''];
-const [december] = parseFleetRows(decemberHeaders, [decemberRow]);
+const decemberImport = parseFleetRows(decemberHeaders, [decemberRow], '2026-12-16');
+const [december] = decemberImport.members;
+assert.equal(decemberImport.historical, true);
 assert.equal(december.fleet, '9001');
 assert.equal(december.model, 'Volkswagen Caddy');
 assert.equal(december.email, 'titular@ejemplo.invalid');
 assert.equal(december.phone, '600000000');
 assert.deepEqual(december.requirements,
   ['6 plazas', 'PRIORITY', 'ADAPTADO', 'Monovolumen 6pax 3 maletas']);
+// Sin fecha de baja = de alta, con sus fechas guardadas.
+assert.equal(december.joinedAt, '2020-06-05');
+assert.equal(december.leftAt, '');
+assert.equal(december.plateAt, '2021-03-31');
+assert.equal(december.status, 'active');
+
+// Baja pasada = de baja; baja futura = sigue de alta. Formatos de
+// fecha del Excel real: dd/mm/yyyy, cadena de Date y año mal escrito.
+const rowWithBaja = (fleet, baja) => decemberRow.map((value, i) =>
+  i === 2 ? fleet : i === 19 ? baja : value);
+const dated = parseFleetRows(decemberHeaders, [
+  rowWithBaja('9003', '30/05/2021'),
+  rowWithBaja('9004', '2099-01-31'),
+  rowWithBaja('9005', '30/06/0220'),
+  rowWithBaja('9006', 'Sun May 30 2021 00:00:00 GMT+0000 (Coordinated Universal Time)'),
+], '2026-12-16').members;
+assert.deepEqual(dated.map(m => [m.fleet, m.leftAt, m.status]), [
+  ['9003', '2021-05-30', 'inactive'],
+  ['9004', '2099-01-31', 'active'],
+  ['9005', '0220-06-30', 'inactive'],
+  ['9006', '2021-05-30', 'inactive'],
+]);
+assert.equal(parseFleetDate(''), '');
+assert.equal(parseFleetDate('sin fecha'), '');
 
 // Formato histórico: Modelo y Requerimientos directos, con conductor.
-const [legacy] = parseFleetRows(
+const legacyImport = parseFleetRows(
   ['Flota', 'Titular', 'Licencia', 'Matrícula', 'Modelo', 'Requerimientos',
     'Conductor', 'Teléfono', 'Turno'],
   [['9002', 'Titular Antigua', '54321', '1111YYY', 'Toyota Prius Plus',
-    'ADAPTADO, 6 plazas', 'Conductora Ejemplo', '611111111', 'Noche']]);
+    'ADAPTADO, 6 plazas', 'Conductora Ejemplo', '611111111', 'Noche']], '2026-12-16');
+const [legacy] = legacyImport.members;
+assert.equal(legacyImport.historical, false);
+assert.equal(legacy.status, 'active');
 assert.equal(legacy.model, 'Toyota Prius Plus');
 assert.deepEqual(legacy.requirements, ['ADAPTADO', '6 plazas']);
 assert.equal(legacy.drivers.length, 1);
@@ -46,13 +75,33 @@ for (const directory of ['lib', 'supabase/functions/taximes-api']) {
   const root = {id: 'root', name: 'Root', role: 'root', status: 'active'};
   const s = seed(root);
   s.members = [{id: 'm1', fleet: '9001', name: 'Titular Ejemplo', model: '',
-    requirements: [], drivers: [], status: 'active', manual: false, history: []}];
-  apply(s, root, {type: 'import', members: [december], choices: {}});
+    requirements: [], drivers: [], status: 'inactive', manual: false, history: []},
+    {id: 'm2', fleet: '9999', name: 'Ausente Ejemplo', model: '',
+      requirements: [], drivers: [], status: 'inactive', manual: false, history: []}];
+  apply(s, root, {type: 'import', members: [december, ...dated],
+    historical: true, choices: {}});
   const member = s.members.find(m => m.fleet === '9001');
   assert.equal(member.model, 'Volkswagen Caddy');
   assert.equal(member.email, 'titular@ejemplo.invalid');
   assert.equal(member.phone, '600000000');
   assert.ok(member.requirements.includes('ADAPTADO'));
   assert.equal(member.requirements[0], '6 plazas');
+  // Sin baja vuelve a estar de alta aunque la ficha estuviera de baja,
+  // y las fechas quedan guardadas.
+  assert.equal(member.status, 'active');
+  assert.equal(member.joinedAt, '2020-06-05');
+  assert.equal(member.plateAt, '2021-03-31');
+  // Las nuevas entran con el estado de su fecha de baja.
+  assert.equal(s.members.find(m => m.fleet === '9003').status, 'inactive');
+  assert.equal(s.members.find(m => m.fleet === '9003').leftAt, '2021-05-30');
+  assert.equal(s.members.find(m => m.fleet === '9004').status, 'active');
+  // Base histórica: el ausente sale del directorio archivado, no de baja.
+  assert.equal(s.members.find(m => m.fleet === '9999').status, 'archived');
+  // Listado mensual sin fechas: el ausente se marca de baja como antes
+  // y el archivado sigue archivado.
+  apply(s, root, {type: 'import', members: [legacy], historical: false, choices: {}});
+  assert.equal(s.members.find(m => m.fleet === '9002').status, 'active');
+  assert.equal(s.members.find(m => m.fleet === '9001').status, 'inactive');
+  assert.equal(s.members.find(m => m.fleet === '9999').status, 'archived');
 }
-console.log('PASS fleet-import: December format brand/model/requirements/seats/email, legacy format, import action parity.');
+console.log('PASS fleet-import: December format, alta/baja dates and status, legacy format, import action parity.');
