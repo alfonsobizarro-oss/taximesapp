@@ -104,4 +104,45 @@ for (const directory of ['lib', 'supabase/functions/taximes-api']) {
   assert.equal(s.members.find(m => m.fleet === '9001').status, 'inactive');
   assert.equal(s.members.find(m => m.fleet === '9999').status, 'archived');
 }
-console.log('PASS fleet-import: December format, alta/baja dates and status, legacy format, import action parity.');
+// Importación masiva histórica (819 fichas) repetida: el estado no
+// debe crecer con copias completas en el historial de cada ficha.
+// Antes cada importación añadía ~0,4 MB y el guardado chocaba con el
+// límite de la Edge Function sin aplicar nada.
+{
+  const {seed} = load('lib/model.ts');
+  const {apply} = load('lib/actions.ts');
+  const root = {id: 'root', name: 'Root', role: 'root', status: 'active'};
+  const s = seed(root);
+  const bulk = Array.from({length: 819}, (_, i) => ({
+    fleet: String(1000 + i), name: 'Titular Ejemplo ' + i,
+    license: String(10000 + i), plate: '0000XXX', model: 'Toyota Prius Plus',
+    requirements: ['4 plazas', 'PRIORITY', 'Recogida aeropuerto'],
+    drivers: [], email: 'titular' + i + '@ejemplo.invalid',
+    phone: '600000000', joinedAt: '2020-06-05',
+    leftAt: i % 4 ? '2021-05-30' : '', plateAt: '2021-03-31',
+  }));
+  // Historial antiguo voluminoso ya guardado en producción.
+  s.members = bulk.map((m, i) => ({...m, id: 'm' + i, status: 'active',
+    manual: false, history: [1, 2, 3].map(() => ({at: '2026-12-16T12:00:00.000Z',
+      author: 'Root', previous: {...m, restrictions: []}}))}));
+  const before = JSON.stringify(s).length;
+  const started = Date.now();
+  for (let round = 0; round < 3; round++) {
+    apply(s, root, {type: 'import', members: bulk, historical: true, choices: {}});
+  }
+  const elapsed = Date.now() - started;
+  const after = JSON.stringify(s).length;
+  assert.equal(s.members.filter(m => m.status === 'active').length, 205);
+  assert.equal(s.members.filter(m => m.status === 'inactive').length, 614);
+  assert.ok(s.members.every(m => m.history.length <= 10), 'historial acotado');
+  assert.ok(after < before, 'la poda compacta el historial antiguo');
+  assert.ok(after < 900000, 'estado muy por debajo del límite de 1,8 MB: ' + after);
+  assert.ok(elapsed < 5000, 'tres importaciones de 819 rápidas: ' + elapsed + ' ms');
+  // Cambio sustantivo sí deja una foto mínima en el historial.
+  const changed = bulk.map((m, i) => i === 0 ? {...m, model: 'Volkswagen Caddy'} : m);
+  apply(s, root, {type: 'import', members: changed, historical: true, choices: {}});
+  const first = s.members.find(m => m.fleet === '1000');
+  assert.equal(first.model, 'Volkswagen Caddy');
+  assert.equal(first.history[first.history.length - 1].previous.model, 'Toyota Prius Plus');
+}
+console.log('PASS fleet-import: December format, alta/baja dates and status, legacy format, import action parity, bulk import size/time.');
