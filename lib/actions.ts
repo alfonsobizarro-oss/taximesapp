@@ -66,7 +66,7 @@ if((v.role==='admin'||a.role==='admin')&&u.role!=='root')throw Error('Solo el su
 if(!['admin','delegate','reservation','pending'].includes(a.role)||!['active','blocked','pending'].includes(a.status)||(a.role==='pending'&&a.status==='active'))throw Error('Selecciona un perfil antes de aprobar el acceso.');
 let linked:Item|undefined;
 const fleetNumber=String(a.fleetNumber??'').trim();
-if(fleetNumber){linked=s.members.find(m=>String(m.fleet)===fleetNumber);if(!linked)throw Error('No existe ningún asociado con el número '+fleetNumber+'. Revisa el número de flota.');}
+if(fleetNumber){linked=s.members.find(m=>String(m.fleet)===fleetNumber);if(!linked)throw Error('No existe ningún asociado con el número '+fleetNumber+'. Revisa el número de flota.');if(linked.status!=='active'&&(v.memberId!==linked.id||(a.status==='active'&&v.status!=='active')))throw Error('Ese asociado está de baja (flota '+fleetNumber+'): solo se puede consultar en Asociados, no se puede dar de alta con ese número.');}
 if(a.role==='reservation'){const events=applyReservations(s,u,{...a,type:'reservation.authorize',userId:v.id,memberId:linked?linked.id:a.memberId});if(linked){v.fleet=linked.fleet;if(linked.name)v.name=linked.name;const phone=linked.phone||linked.drivers?.[0]?.phone;if(phone)v.phone=phone;if(linked.email)v.email=linked.email}return events}
 v.role=a.role;v.status=a.status;delete v.reservationTypes;
 if(linked){v.memberId=linked.id;v.fleet=linked.fleet;if(linked.name)v.name=linked.name;const phone=linked.phone||linked.drivers?.[0]?.phone;if(phone)v.phone=phone;if(linked.email)v.email=linked.email}

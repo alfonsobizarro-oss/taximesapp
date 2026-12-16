@@ -317,3 +317,35 @@ html[data-theme="light"] .location-share small{color:#5d5468}
 .vehicle-photo.fallback{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:linear-gradient(140deg,#17141d,#2b1630);color:#ffd60a;font-size:22px;text-align:center;padding:6px}
 .vehicle-photo.fallback small{color:#f4f1f7;font-size:11px;line-height:1.2}
 .vehicle-cell{display:flex;align-items:center;gap:12px}
+
+/* Toque navideño temporal (1 dic – 6 ene, hora de Barcelona).
+   Solo visible con html[data-season="christmas"]; fuera de temporada,
+   la decoración no se muestra y la app queda como siempre. */
+.xmas-snow,.xmas-garland,.xmas-hat,.xmas-greeting{display:none}
+html[data-season="christmas"] .xmas-snow{display:block;position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:60}
+.xmas-snow span{position:absolute;top:-4vh;color:#fff;text-shadow:0 0 6px rgba(0,202,232,.55);animation-name:xmas-fall,xmas-sway;animation-timing-function:linear,ease-in-out;animation-iteration-count:infinite,infinite;will-change:transform}
+html[data-theme="light"] .xmas-snow span{color:#7fb6c9;text-shadow:0 0 5px rgba(255,255,255,.9)}
+@keyframes xmas-fall{to{transform:translateY(112vh)}}
+@keyframes xmas-sway{0%,100%{margin-left:0}50%{margin-left:22px}}
+html[data-season="christmas"] .xmas-garland{display:flex;justify-content:space-between;align-items:flex-start;width:100%;max-width:340px;padding:2px 4px 8px;pointer-events:none}
+.xmas-garland span{width:8px;height:8px;border-radius:50%;box-shadow:0 0 8px 2px currentColor;animation:xmas-twinkle 1.7s ease-in-out infinite alternate}
+@keyframes xmas-twinkle{from{opacity:.45;filter:brightness(.85)}to{opacity:1;filter:brightness(1.25)}}
+.brand-logo{position:relative;display:inline-block;line-height:0}
+html[data-season="christmas"] .xmas-hat{display:block;position:absolute;top:-13px;right:-6px;width:34px;height:26px;transform:rotate(16deg);pointer-events:none;z-index:2}
+.xmas-hat:before{content:'';position:absolute;left:4px;bottom:6px;width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-bottom:22px solid #d7263d;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+.xmas-hat:after{content:'';position:absolute;left:0;bottom:0;width:34px;height:8px;border-radius:5px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.xmas-hat i{position:absolute;top:-3px;right:0;width:11px;height:11px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+html[data-season="christmas"] .xmas-greeting{display:flex;align-items:center;gap:14px;margin:0 0 18px;padding:14px 18px;border-radius:12px;border:1px solid rgba(237,0,140,.35);background:linear-gradient(100deg,rgba(237,0,140,.14),rgba(139,34,177,.12) 45%,rgba(0,202,232,.14));font-size:22px}
+.xmas-greeting>div{flex:1;display:grid;gap:2px}
+.xmas-greeting strong{font-size:16px;color:inherit}
+.xmas-greeting small{font-size:13px}
+html[data-theme="light"] .xmas-greeting{color:#3d1230}
+html[data-theme="light"] .xmas-greeting small{color:#5d5468}
+.welcome-brand .xmas-greeting{margin-top:26px;max-width:430px;color:#fff}
+.welcome-brand .xmas-greeting small{color:#d9cfe3}
+.reservations>.xmas-garland{max-width:none;margin-bottom:2px}
+@media (prefers-reduced-motion:reduce){
+  .xmas-snow span,.xmas-garland span{animation:none}
+  html[data-season="christmas"] .xmas-snow{display:none}
+}
+@media print{.xmas-snow,.xmas-garland,.xmas-hat,.xmas-greeting{display:none!important}}

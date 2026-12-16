@@ -4,6 +4,7 @@ import type {Session} from '@supabase/supabase-js';
 import {supabase} from '@/lib/supabase-client';
 import {confirmRegistration, resendRegistration, expiredEmailLink, isRateLimited, cooldownSeconds, EMAIL_COOLDOWN_KEY, EMAIL_COOLDOWN_MS, type AuthFailure} from '@/lib/registration';
 import Workspace from './workspace';
+import {ChristmasGarland,ChristmasGreeting,ChristmasHat} from './christmas';
 
 type Mode = 'login' | 'register' | 'confirm' | 'reset' | 'password';
 
@@ -125,7 +126,7 @@ export default function AuthGate() {
   if (!ready) return <div className="loading"><img src="/taximes-logo.png" alt="Taximés"/><p>Conectando…</p></div>;
   if (session && mode !== 'password') return <Workspace key={session.user.id}/>;
   return <main className="welcome auth-page">
-    <div className="welcome-brand"><img src="/taximes-logo.png" alt="Taximés"/><p>Staff Taximés</p><h1>{t('Toda la flota.\nUn mismo equipo.', 'Tota la flota.\nUn mateix equip.')}</h1><p>{t('Nuestro espacio para coordinar turnos, compartir incidencias y trabajar juntos.', 'El nostre espai per coordinar torns, compartir incidències i treballar junts.')}</p></div>
+    <div className="welcome-brand"><span className="brand-logo"><img src="/taximes-logo.png" alt="Taximés"/><ChristmasHat/></span><ChristmasGarland/><p>Staff Taximés</p><h1>{t('Toda la flota.\nUn mismo equipo.', 'Tota la flota.\nUn mateix equip.')}</h1><p>{t('Nuestro espacio para coordinar turnos, compartir incidencias y trabajar juntos.', 'El nostre espai per coordinar torns, compartir incidències i treballar junts.')}</p><ChristmasGreeting lang={lang}/></div>
     <div className="welcome-card"><div className="auth-heading"><span className="eyebrow">Staff Taximés</span><button className="language" onClick={() => {const next = lang === 'es' ? 'ca' : 'es'; setLang(next); try {localStorage.setItem('taximes-language', next);} catch {}}}>{lang.toUpperCase()} / {lang === 'es' ? 'CA' : 'ES'}</button></div>
       <h2>{mode === 'login' ? t('Bienvenido de nuevo', 'Benvingut de nou') : mode === 'register' ? t('Crea tu cuenta', 'Crea el teu compte') : mode === 'confirm' ? t('Confirma tu correo', 'Confirma el correu') : mode === 'reset' ? t('Recupera tu acceso', 'Recupera l’accés') : t('Nueva contraseña', 'Nova contrasenya')}</h2>
       <p>{mode === 'register' ? t('El acceso a la información requiere la aprobación del superadministrador.', 'L’accés a la informació requereix l’aprovació del superadministrador.') : mode === 'confirm' ? t('Copia el código del correo de Taximés. Puedes hacerlo aunque hayas abierto el correo en otro dispositivo.', 'Copia el codi del correu de Taximés. Pots fer-ho encara que hagis obert el correu en un altre dispositiu.') : t('Acceso exclusivo para el equipo de Taximés.', 'Accés exclusiu per a l’equip de Taximés.')}</p>
