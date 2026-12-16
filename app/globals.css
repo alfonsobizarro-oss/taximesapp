@@ -349,3 +349,10 @@ html[data-theme="light"] .xmas-greeting small{color:#5d5468}
   html[data-season="christmas"] .xmas-snow{display:none}
 }
 @media print{.xmas-snow,.xmas-garland,.xmas-hat,.xmas-greeting{display:none!important}}
+
+/* Diálogo de confirmación propio (sustituye window.confirm) */
+.confirm-dialog{background:#fff;color:#19171f}
+.confirm-dialog [data-slot=alert-dialog-description]{color:#5c5468}
+.confirm-dialog button:focus-visible{outline:3px solid #00a8c8;outline-offset:2px}
+html[data-theme="dark"] .confirm-dialog{background:#141018;color:#f4edf8;border-color:#493950}
+html[data-theme="dark"] .confirm-dialog [data-slot=alert-dialog-description]{color:#cdbfd8}
