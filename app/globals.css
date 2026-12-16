@@ -211,12 +211,17 @@ html[data-theme="dark"]{
 
 /* Tema claro diurno (06:00-17:59, hora de Barcelona): mismos colores
    corporativos Taximés (magenta/teal) sobre superficies claras. */
-html[data-theme="light"]{color-scheme:light}
+html[data-theme="light"]{color-scheme:light;--sidebar:#fff;--sidebar-foreground:#3c3547;--sidebar-accent:#f7eef6;--sidebar-accent-foreground:#7c0047;--sidebar-border:#e7e0ee}
 html[data-theme="light"] body,html[data-theme="light"] .workspace{background:#f4f4f7;color:#19171f}
 html[data-theme="light"] .brand-sidebar [data-slot=sidebar-inner]{background:#fff;color:#3c3547}
-/* El logo lleva fondo negro incorporado: su cabecera se queda negra en ambos temas. */
-html[data-theme="light"] .brand{background:#000}
-html[data-theme="light"] .brand>span{color:#c8c3d1}
+/* Cabecera del menú lateral en claro, con la versión clara del logo. */
+html[data-theme="light"] .brand{background:#fff}
+html[data-theme="light"] .brand>span{color:#6d5f7d}
+html[data-theme="light"] .brand img,html[data-theme="light"] .welcome-brand img,html[data-theme="light"] .loading img{content:url("/taximes-logo-light.png")}
+html[data-theme="light"] .nav-item:hover{background:#f7eef6!important;color:#7c0047!important}
+html[data-theme="light"] .profile button{color:#7a6f88}
+html[data-theme="light"] .profile strong{color:#241a30}
+html[data-theme="light"] .nav-item b{background:#f3d9ec;color:#7c0047}
 html[data-theme="light"] .nav-caption{color:#8a7f99}
 html[data-theme="light"] .nav-item{color:#4a4157!important}
 html[data-theme="light"] .nav-item[data-active=true]{background:linear-gradient(90deg,#fbe7f4,#e3f9fc)!important;color:#7c0047!important}
@@ -232,9 +237,11 @@ html[data-theme="light"] .page-heading{background:#fff;border-color:#e7e0ee}
 html[data-theme="light"] .page-heading h1{color:#19171f}
 html[data-theme="light"] .coverage-card{background:linear-gradient(140deg,#fff 10%,#fbe7f4 65%,#e3f9fc);border-color:#efcce1;color:#241a30}
 html[data-theme="light"] .welcome,html[data-theme="light"] .welcome-card,html[data-theme="light"] .loading{background:#f4f4f7;color:#241a30}
-html[data-theme="light"] .welcome-brand{background:#000}
-html[data-theme="light"] .welcome-brand h1{color:#fff}
-html[data-theme="light"] .welcome-brand p{color:#00cae8}
+html[data-theme="light"] .welcome-brand{background:#fff;color:#241a30}
+html[data-theme="light"] .welcome-brand h1{color:#241a30}
+html[data-theme="light"] .welcome-brand p{color:#007797}
+html[data-theme="light"] .welcome-brand .xmas-greeting{color:#3d1230}
+html[data-theme="light"] .welcome-brand .xmas-greeting small{color:#5d5468}
 html[data-theme="light"] .auth-page{min-height:100dvh;background:#f4f4f7;color:#19171f}
 html[data-theme="light"] .auth-form{display:grid;gap:18px;margin-top:24px}
 html[data-theme="light"] .auth-form label{display:grid;gap:8px;font-size:14px}
@@ -356,3 +363,23 @@ html[data-theme="light"] .xmas-greeting small{color:#5d5468}
 .confirm-dialog button:focus-visible{outline:3px solid #00a8c8;outline-offset:2px}
 html[data-theme="dark"] .confirm-dialog{background:#141018;color:#f4edf8;border-color:#493950}
 html[data-theme="dark"] .confirm-dialog [data-slot=alert-dialog-description]{color:#cdbfd8}
+
+/* Limpieza visual de Inicio: jerarquía por bloques */
+.home-section-title{margin:30px 0 14px}
+.home-section-title h2{font-size:20px;letter-spacing:-.3px}
+.home-section-title p{font-size:13px;color:#7b8495;margin-top:3px}
+html[data-theme="dark"] .home-section-title p{color:#b6acbf}
+html[data-theme="light"] .home-section-title p{color:#6d6379}
+.fleet-count{font-size:13px;color:#7b8495;margin:10px 2px}
+html[data-theme="light"] .fleet-count{color:#6d6379}
+html[data-theme="dark"] .fleet-count{color:#b6acbf}
+.stats .stat strong{font-size:34px}
+.fleet-tabs{display:flex;gap:6px}
+.fleet-tabs button{padding:9px 14px;border-radius:999px;border:1px solid #d8cfe2;background:#fff;color:#4a4157;font-weight:600;cursor:pointer}
+.fleet-tabs button.selected{background:linear-gradient(90deg,#fbe7f4,#e3f9fc);color:#7c0047;border-color:#e58bb2}
+.fleet-tabs b{margin-left:4px}
+html[data-theme="dark"] .fleet-tabs button{background:#18141d;color:#d8cfe2;border-color:#493950}
+html[data-theme="dark"] .fleet-tabs button.selected{background:linear-gradient(90deg,#4a103b,#123945);color:#fff}
+.fleet-baja-note{margin:12px 2px;padding:10px 14px;border-radius:9px;background:#fff0f4;color:#6e1236;font-size:13px}
+html[data-theme="dark"] .fleet-baja-note{background:#2b1220;color:#f3c3d5}
+.member-baja{opacity:.55}
