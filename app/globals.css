@@ -126,8 +126,9 @@ body,.workspace{background:#f4f4f7;color:#19171f}
 @media(max-width:767px){.page-heading{padding:20px}.page-heading .primary{min-height:45px}.welcome-brand{border-right:0;border-bottom:3px solid #bf006e}.topbar{border-image:linear-gradient(90deg,#ed008c,#0866e9,#00cae8) 1}}
 @media print{.page-heading{background:white;border:0;padding:0}.page-heading h1{color:black}.page-heading p:not(.eyebrow),.page-heading .eyebrow{color:#333}.page-heading:after{display:none}}
 
-/* Black corporate theme, including forms and portal surfaces. */
-:root{color-scheme:dark;--background:#050507;--foreground:#f4f1f7;--card:#121116;--card-foreground:#f4f1f7;--popover:#19171f;--popover-foreground:#f4f1f7;--secondary:#211b28;--secondary-foreground:#f1dcea;--muted:#211d29;--muted-foreground:#b6acbf;--accent:#302039;--accent-foreground:#fff;--border:#352b3e;--input:#493950;--ring:#00cae8;--sidebar:#000;--sidebar-foreground:#e7dfee}
+/* Tema oscuro (18:00-05:59, hora de Barcelona), incluidos formularios y portales. */
+html[data-theme="dark"]{color-scheme:dark;--background:#050507;--foreground:#f4f1f7;--card:#121116;--card-foreground:#f4f1f7;--popover:#19171f;--popover-foreground:#f4f1f7;--secondary:#211b28;--secondary-foreground:#f1dcea;--muted:#211d29;--muted-foreground:#b6acbf;--accent:#302039;--accent-foreground:#fff;--border:#352b3e;--input:#493950;--ring:#00cae8;--sidebar:#000;--sidebar-foreground:#e7dfee}
+html[data-theme="dark"]{
 body,.workspace{background:#050507;color:#f4f1f7}.topbar,.brand-sidebar [data-slot=sidebar-inner]{background:#000}.content{background:transparent}.page-heading{background:#0e0b12;border-color:#382139}.panel,.stat{background:#121116;border-color:#352b3e;box-shadow:none}.stat{border-top-color:#ed008c}.stat:nth-child(2){border-top-color:#902bb8}.stat:nth-child(3){border-top-color:#0866e9}.stat:nth-child(4){border-top-color:#00cae8}
 h2,h3,.panel-heading h2,.stat>strong,.row-main strong{color:#f4f1f7}.stat>div,.stat>p,.stat>strong small,.document-summary p,.document-card p,.padded>p,.page-heading p:not(.eyebrow){color:#beb2c9}.stat>p,.panel-foot,.incident-row,.user-row,.audit-row,.document-card footer,.data-pair,.form-actions{border-color:#352b3e}.stat>div svg,.document-icon,.blue-icon{color:#ff73c5!important}.stat:nth-child(3)>div svg,.stat:nth-child(4)>div svg{color:#39d7ed!important}.stat>strong .urgent-text{background:#40132c;color:#ff98d4}.incident-row{background:#121116}.incident-row:hover,.clickable:hover{background:#211628}.row-main small,.row-meta small,small,.block,.document-card footer,.app-footer,.info-line,.eyebrow{color:#b6acbf}.panel-foot{background:#0e0c12;color:#b6acbf}
 .secondary{background:#211421;border-color:#63314f;color:#ff9ed8}.secondary:hover{background:#361c30}.text-button,.call,.attachment a{color:#ff92d0}.demo-banner{background:#25101e;border-color:#662044;color:#ffc0e3}.avatar{background:#40112f;color:#ffb9df}.incident-icon{background:#361329;color:#ff79c9}.incident-icon.urgent{background:#461129;color:#ff9bcc}.tag.pending,.tag.cancel_requested{background:#362045;color:#e1b8ff}.tag.review,.tag.blue{background:#0a303d;color:#7ee8ff}.tag.resolved,.tag.active,.tag.confirmed{background:#09363b;color:#7aedef}.tag.urgent,.tag.annulled,.tag.blocked{background:#43152f;color:#ffa1d6}.tag.purple{background:#372044;color:#e6b7f8}.tag.neutral,.tag.inactive,.tag.discarded,.tag.cancelled{background:#2b2532;color:#d3c4dd}
@@ -136,9 +137,11 @@ h2,h3,.panel-heading h2,.stat>strong,.row-main strong{color:#f4f1f7}.stat>div,.s
 .channels{background:#0e0b12;border-color:#3c2b46}.channels>button.selected{background:#32122a}.channels strong{color:#f3d7eb}.channels small{color:#c1a6c5}.channel-icon{background:#511239;color:#ffacdb}.chat-main>header{background:#17101d;border-color:#3c2b46;color:#f4e9f8}.messages{background:#08060b}.message{background:#201726;border-color:#4a3454;color:#eee1f4}.message.own{background:#321027;border-color:#70244f}.message>strong{color:#ff95d1}.message>small{color:#c4aac8}.composer{background:#17101d;border-color:#3c2b46}.composer input{background:transparent;color:#f4edf8}.composer button{color:#dfb9d6}.composer .send{color:white}.composer .recording{color:#ff6cba}
 .poll-option{background:#17111e;border-color:#4b3454;color:#f5e7f6}.poll-option.chosen{border-color:#ff49b5}.poll-fill{background:#44132f}.poll-option>strong,.poll-option.chosen svg{color:#ffa1d8}.conflict{background:#30182b;border-color:#773d60;color:#f0d0e8}.import-review p{color:#e0bdd5}.import-list p{border-color:#493451}.audit-row code{color:#cbacd6}.empty{color:#c4afcf}
 .welcome,.welcome-card,.loading{background:#050507;color:#f5edf9}.welcome-card h2{color:#fff}.welcome-card p{color:#cec0d8}.welcome-card .eyebrow{color:#ff86cb}.welcome-card>small{color:#b8a6c4}.welcome-brand{background:#000}
+}
 @media print{:root{color-scheme:light}.workspace,.content,.panel{background:white!important;color:black!important}.page-heading h1,.print-only h2,.print-only p,.row-main strong{color:black!important}.page-heading .eyebrow,.page-heading p:not(.eyebrow){color:#333!important}}
 
-/* Corporate sign-in: black, cyan and magenta. */
+/* Acceso corporativo oscuro: negro, cian y magenta. */
+html[data-theme="dark"]{
 .auth-page {min-height:100dvh;background:#050506;color:#fff}
 .auth-heading {display:flex;align-items:center;justify-content:space-between;gap:12px}
 .auth-form {display:grid;gap:18px;margin-top:24px}
@@ -151,6 +154,7 @@ h2,h3,.panel-heading h2,.stat>strong,.row-main strong{color:#f4f1f7}.stat>div,.s
 .auth-message {color:#98e4f5;background:#09232a;border-radius:8px;padding:12px}
 .auth-form small {color:#a1a1ae}
 .auth-page .welcome-brand>p:last-child {max-width:430px;font-size:16px;line-height:1.6;letter-spacing:0}
+}
 
 .restriction-filters{display:flex;gap:12px;margin-bottom:14px;flex-wrap:wrap}.restriction-filters .search-box{flex:1;min-width:220px}.restriction-filters .picker,.restriction-status .picker{width:220px}.restriction-status{display:flex;align-items:center;gap:16px;margin-bottom:20px}.restriction-status small,.restriction-card small{color:#aaa9b5}.restriction-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.restriction-card h3{font-size:20px;margin:18px 0 12px}.restriction-member{display:grid;gap:4px}.restriction-reason{white-space:pre-wrap;overflow-wrap:anywhere;margin:16px 0;line-height:1.6}.restriction-dates{display:flex;gap:24px;margin-bottom:18px;flex-wrap:wrap}.restriction-dates span{display:grid;gap:5px}.restriction-card .button-row{margin-top:18px}.restriction-history{margin-top:18px}.restriction-history summary{cursor:pointer;color:#63d7ec}.restrictions-compact{margin-top:28px}.restrictions-compact .restriction-list{grid-template-columns:1fr}.restrictions-compact .panel-heading{padding:0;margin-bottom:15px}.restrictions-compact .panel-heading h3{margin:0}.restrictions .info-line{margin-top:20px}.nav-item span{white-space:normal;line-height:1.3}.nav-item{min-height:42px;height:auto}@media(max-width:800px){.restriction-list{grid-template-columns:1fr}.restriction-filters .search-box{min-width:100%}.restrictions .page-heading h1{font-size:28px}}
 
@@ -199,6 +203,75 @@ h2,h3,.panel-heading h2,.stat>strong,.row-main strong{color:#f4f1f7}.stat>div,.s
 
 /* Special reservations: status text accompanies every color. */
 .reservations{max-width:1240px;margin:auto;width:100%;min-width:0}.reservations>details{margin-top:20px}.reservations label{display:grid;gap:6px;margin:12px 0;font-weight:600}.reservations input,.reservations select,.reservations textarea{width:100%;min-width:0;border:1px solid #ccd4df;border-radius:9px;padding:12px;background:white;color:#17283d}.reservations .check-label{display:flex;align-items:center}.reservations input[type=checkbox]{width:20px;height:20px}.reservations button{min-height:44px;border-radius:9px;padding:9px 13px;cursor:pointer}.reservations button:disabled{opacity:.5;cursor:not-allowed}.reservation-tabs,.reservation-toolbar,.reservation-actions{display:flex;flex-wrap:wrap;gap:10px}.reservation-tabs{margin-bottom:20px}.reservation-tabs button[aria-current=page]{background:#172c4a;color:white}.reservation-toolbar label{flex:1;min-width:130px}.reservation-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:20px 0}.reservation-day{border:1px solid #d8e0e9;border-radius:10px;padding:6px;background:#fff;min-height:110px;min-width:0}.reservation-day.selected{outline:2px solid #2563eb}.reservation-day>button:first-child{font-size:12px;padding:4px;width:100%}.reservation-chip{display:block;width:100%;text-align:left;margin-top:5px;font-size:11px;line-height:1.4;overflow-wrap:anywhere;border-left:4px solid #d39120;background:#fff4da}.reservation-chip.assigned{background:#e9f1ff;border-color:#2973cf}.reservation-chip.completed{background:#e1f3e9;border-color:#27855c}.reservation-chip.cancelled{background:#f5e6e9;border-color:#bd5264}.reservation-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin:16px 0}.reservation-card{border:1px solid #dbe2eb;border-top:4px solid #d39120;border-radius:13px;padding:18px;background:white;overflow-wrap:anywhere}.reservation-card.assigned{border-top-color:#2973cf}.reservation-card.completed{border-top-color:#27855c}.reservation-card.cancelled{border-top-color:#bd5264}.reservation-card p{margin:9px 0}.reservation-meta{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between}.reservation-actions{margin-top:15px}.reservation-actions button{border:1px solid #ccd4df}.reservation-warning{background:#fff2d5;color:#734800;border-radius:8px;padding:12px}.reservation-confirmed{background:#e1f3e9;color:#185b39;padding:12px;border-radius:8px}.reservation-overlay{position:fixed;inset:0;background:#14203399;z-index:100;display:flex;align-items:center;justify-content:center;padding:14px}.reservation-dialog{background:white;border-radius:16px;padding:24px;width:560px;max-width:100%;max-height:92dvh;overflow:auto;box-shadow:0 15px 60px #0004}.reservations pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}.reservations summary{cursor:pointer;padding:10px 0}.reservation-only{padding:24px;background:#f5f7fa;min-height:100dvh}.reservations :focus-visible{outline:3px solid #2563eb;outline-offset:2px}@media(max-width:600px){.reservation-only{padding:14px}.reservation-calendar.week{grid-template-columns:1fr}.reservation-calendar.week .reservation-day{min-height:65px}.reservation-calendar.month{gap:2px}.reservation-calendar.month .reservation-day{padding:2px;min-height:85px}.reservation-calendar.month .reservation-day>button:first-child{font-size:10px;overflow-wrap:anywhere}.reservation-calendar.month .reservation-chip{font-size:9px;padding:3px;border-left-width:2px}.reservation-tabs{display:grid;grid-template-columns:1fr 1fr}.reservation-tabs button{font-size:13px}.reservation-dialog{padding:18px}.reservation-meta{display:grid}.reservation-actions>*{flex:1}}
-/* Match the existing dark Taximés theme, including portalled dialogs. */
+/* Reservas en tema oscuro, incluidos diálogos portaleados. */
+html[data-theme="dark"]{
 .reservation-only,.reservation-dialog{background:#080b12;color:#eff3fa}.reservation-card,.reservation-day{background:#121b28;color:#eff3fa;border-color:#344054}.reservation-day.selected{outline-color:#39d7ed}.reservation-chip{background:#392e18;color:#ffe1a0;border-color:#d39120}.reservation-chip.assigned{background:#152e50;color:#b7d5ff}.reservation-chip.completed{background:#16382b;color:#a1e8c6}.reservation-chip.cancelled{background:#3d202b;color:#ffbdce}.reservations select,.reservation-dialog select{background:#18141d;color:#f6edf9;border-color:#493950}.reservation-tabs button{border:1px solid #493950;background:#18141d;color:#e6d8ee}.reservation-tabs button[aria-current=page]{background:#123945;color:#b5f4ff;border-color:#39d7ed}.reservation-dialog label{display:grid;gap:6px;margin:12px 0}.reservation-dialog input,.reservation-dialog textarea,.reservation-dialog select{width:100%;min-width:0;border:1px solid #493950;border-radius:9px;padding:12px}.reservation-dialog button{min-height:44px;border-radius:9px;padding:9px 13px}.reservation-dialog p{line-height:1.6}.reservation-dialog .reservation-actions button{border-color:#64748b}.reservation-dialog button:disabled{opacity:.5}.reservation-dialog :focus-visible{outline:3px solid #39d7ed;outline-offset:2px}
+}
 .calendar-date-short,.calendar-mobile-count{display:none}@media(max-width:600px){.reservation-calendar.month .calendar-date-full,.reservation-calendar.month .reservation-chip{display:none}.reservation-calendar.month .calendar-date-short{display:block;font-size:14px}.reservation-calendar.month .calendar-mobile-count{display:flex;justify-content:center;gap:3px;color:#81dfed;font-size:12px}.reservation-calendar.month .calendar-mobile-count span{font-size:7px;align-self:center}.reservation-calendar.month .reservation-day{min-height:64px}.reservation-calendar.month .reservation-day>button:first-child{height:100%;min-height:56px}}
+
+/* Tema claro diurno (06:00-17:59, hora de Barcelona): mismos colores
+   corporativos Taximés (magenta/teal) sobre superficies claras. */
+html[data-theme="light"]{color-scheme:light}
+html[data-theme="light"] body,html[data-theme="light"] .workspace{background:#f4f4f7;color:#19171f}
+html[data-theme="light"] .brand-sidebar [data-slot=sidebar-inner]{background:#fff;color:#3c3547}
+/* El logo lleva fondo negro incorporado: su cabecera se queda negra en ambos temas. */
+html[data-theme="light"] .brand{background:#000}
+html[data-theme="light"] .brand>span{color:#c8c3d1}
+html[data-theme="light"] .nav-caption{color:#8a7f99}
+html[data-theme="light"] .nav-item{color:#4a4157!important}
+html[data-theme="light"] .nav-item[data-active=true]{background:linear-gradient(90deg,#fbe7f4,#e3f9fc)!important;color:#7c0047!important}
+html[data-theme="light"] .sidebar-note,html[data-theme="light"] .profile{border-color:#e7e0ee}
+html[data-theme="light"] .sidebar-note{color:#007797}
+html[data-theme="light"] .sidebar-note strong{color:#241a30}
+html[data-theme="light"] .sidebar-note small,html[data-theme="light"] .profile small{color:#7a6f88}
+html[data-theme="light"] .profile .avatar{background:#fbe8f4;color:#a20061}
+html[data-theme="light"] .topbar{background:#fff}
+html[data-theme="light"] .breadcrumb{color:#7a6f88}
+html[data-theme="light"] .breadcrumb strong{color:#19171f}
+html[data-theme="light"] .page-heading{background:#fff;border-color:#e7e0ee}
+html[data-theme="light"] .page-heading h1{color:#19171f}
+html[data-theme="light"] .coverage-card{background:linear-gradient(140deg,#fff 10%,#fbe7f4 65%,#e3f9fc);border-color:#efcce1;color:#241a30}
+html[data-theme="light"] .welcome,html[data-theme="light"] .welcome-card,html[data-theme="light"] .loading{background:#f4f4f7;color:#241a30}
+html[data-theme="light"] .welcome-brand{background:#000}
+html[data-theme="light"] .welcome-brand h1{color:#fff}
+html[data-theme="light"] .welcome-brand p{color:#00cae8}
+html[data-theme="light"] .auth-page{min-height:100dvh;background:#f4f4f7;color:#19171f}
+html[data-theme="light"] .auth-form{display:grid;gap:18px;margin-top:24px}
+html[data-theme="light"] .auth-form label{display:grid;gap:8px;font-size:14px}
+html[data-theme="light"] .auth-form input{width:100%;background:#fff;border:1px solid #d8cfe2;color:#19171f;border-radius:10px;padding:13px 14px;min-height:48px}
+html[data-theme="light"] .auth-form input:focus{outline:2px solid #00bfe8;outline-offset:2px}
+html[data-theme="light"] .auth-links{display:grid;gap:14px;margin-top:22px;font-size:14px;color:#006b83}
+html[data-theme="light"] .auth-links button{text-align:left;cursor:pointer}
+html[data-theme="light"] .auth-error{color:#8f003f;background:#ffe1ee;border-radius:8px;padding:12px}
+html[data-theme="light"] .auth-message{color:#00566b;background:#dcf6fc;border-radius:8px;padding:12px}
+html[data-theme="light"] .auth-form small{color:#6d6379}
+html[data-theme="light"] .flex-schedule{--schedule-surface:#fff;--schedule-border:#e3d5ea;--schedule-text:#241a30;--schedule-muted:#6d5f7d}
+html[data-theme="light"] .quick-shift{background:#fff;border-color:#e3d5ea;color:#241a30}
+html[data-theme="light"] .quick-shift-pending{border-color:#cc3963;background:#fff0f6}
+html[data-theme="light"] .quick-shift-warning{color:#8f003f}
+html[data-theme="light"] .schedule-day.selected{background:#e3f9fc}
+html[data-theme="light"] .schedule-mini-bar,html[data-theme="light"] .schedule-day-bar{background:#eee5f2}
+html[data-theme="light"] .schedule-mini-bar .uncovered,html[data-theme="light"] .schedule-day-bar .uncovered{background:repeating-linear-gradient(135deg,#cc3963,#cc3963 4px,#f3c3d5 4px,#f3c3d5 8px)}
+html[data-theme="light"] .schedule-periods>li{background:#eafaf3}
+html[data-theme="light"] .schedule-periods>li.uncovered{background:#fff0f4;border-color:#e5a9bd;color:#6e1236}
+html[data-theme="light"] .schedule-shift{background:#fdf7fb}
+html[data-theme="light"] .schedule-shift.mine{background:#eefbfd}
+html[data-theme="light"] .schedule-form-summary{background:#e3f9fc;color:#00566b;border-color:#7fd4e6}
+html[data-theme="light"] .schedule-error{background:#ffe1ee;color:#8f003f;border-color:#e58bb2}
+html[data-theme="light"] .now-hero{background:linear-gradient(145deg,#e6f7f1,#eef6fd);border-color:#9fd8c3;color:#14261f}
+html[data-theme="light"] .now-hero.no-cover{background:linear-gradient(145deg,#ffe9f0,#fdf3f7);border-color:#e5a9bd}
+html[data-theme="light"] .now-hero p{color:#3d4a57}
+html[data-theme="light"] .now-counts span{background:#ffffffa6}
+html[data-theme="light"] .now-person{background:#fff;border-color:#dbe4ea}
+html[data-theme="light"] .now-person span{color:#3d4a57}
+html[data-theme="light"] .now-actions,html[data-theme="light"] .now-requests,html[data-theme="light"] .now-admin{background:#fff;border-color:#e3d5ea;color:#241a30}
+html[data-theme="light"] .now-note,html[data-theme="light"] .advisers-now small{color:#6d5f7d}
+html[data-theme="light"] .now-request{background:#fff8ec;border-color:#e0b36a}
+html[data-theme="light"] .now-timeline li{background:#eafaf3;border-color:#9fd8c3}
+html[data-theme="light"] .now-timeline li.uncovered{background:#fff0f4;border-color:#e5a9bd}
+html[data-theme="light"] .now-history pre,html[data-theme="light"] .now-history-detail dl>div{background:#f4f0f8}
+html[data-theme="light"] .now-history-detail dt{color:#6d5f7d}
+html[data-theme="light"] .now-dialog input,html[data-theme="light"] .now-dialog select,html[data-theme="light"] .now-dialog textarea{background:#fff;color:#19171f;border-color:#d8cfe2}
+html[data-theme="light"] .restriction-status small,html[data-theme="light"] .restriction-card small{color:#6d6379}
+html[data-theme="light"] .restriction-history summary{color:#006b83}
+html[data-theme="light"] select{background:#fff;color:#243149;border-color:#cbbcd8}
