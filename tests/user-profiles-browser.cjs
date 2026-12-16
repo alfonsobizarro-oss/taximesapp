@@ -26,7 +26,7 @@ const assert=require('node:assert/strict');
   for(const label of ['Administrador','Asesor de Flota','Asociado'])await admin.getByRole('option',{name:label,exact:true}).waitFor();
   await admin.getByRole('option',{name:'Asociado',exact:true}).click();
   await dialog.getByLabel('Monovolumen',{exact:true}).check();await dialog.getByLabel('Adaptado',{exact:true}).check();
-  await dialog.getByLabel('Asociado del directorio',{exact:true}).selectOption('real-local');
+  await dialog.getByLabel('Flota del directorio',{exact:true}).selectOption('real-local');
   await dialog.getByRole('combobox').last().click();await admin.getByRole('option',{name:'Alta',exact:true}).click();
   await dialog.getByRole('button',{name:'Guardar',exact:true}).click();await dialog.waitFor({state:'hidden'});
   assert.match(await row.textContent(),/Asociado/);
