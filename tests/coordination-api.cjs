@@ -72,7 +72,7 @@ const call=(route='state',action=null,token=true)=>handler(new Request('http://t
  assert.equal((await call('state',{type:'user.update',id:'new-account',role:'reservation',status:'active',memberId:'missing',reservationTypes:['MONOVOLUMEN']})).status,400);
  state.members.push({id:'real-member',status:'active'});
  assert.equal((await call('state',{type:'user.update',id:'new-account',role:'reservation',status:'active',memberId:'real-member',reservationTypes:['MONOVOLUMEN']})).status,200);
- account={id:'new-account'};res=await call();json=await res.json();assert.equal(json.user.role,'reservation');assert.deepEqual(json.state.members,[]);
+ account={id:'new-account'};res=await call();json=await res.json();assert.equal(json.user.role,'reservation');assert.deepEqual(json.state.members.map(m=>m.id),['real-member']);
  const beforeDenied=commitCount;
  for(const type of ['chat.send','shift.create','adviser.status','member.edit','import','document.read','poll.vote','user.update'])assert.equal((await call('state',{type})).status,400);
  assert.equal((await call('files',{type:'upload'})).status,403);assert.equal(commitCount,beforeDenied);

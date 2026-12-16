@@ -1,4 +1,5 @@
 import {applyReservations,isReservationUser} from './reservations.ts';
+import {isDemoRecord} from './demo-records.ts';
 import {coveringShifts} from './advisers.ts';
 import {applyCoordination} from './coordination.ts';
 import {State,Item,isAdmin,coverage} from './model.ts';
@@ -9,7 +10,7 @@ if(a.type==='register'){if(u.status==='active')throw Error('Tu acceso ya está a
 if(u.status!=='active')throw Error('Tu acceso está pendiente de aprobación.');
 const reservations=applyReservations(s,u,a);if(reservations!==null)return reservations;
 if(!['root','admin','delegate','reservation'].includes(u.role))throw Error('Perfil pendiente de asignación.');
-if(isReservationUser(u)&&a.type!=='notification.read')throw Error('Tu acceso está limitado a reservas.');
+if(isReservationUser(u)&&!['notification.read','location.share','location.update'].includes(a.type))throw Error('Tu acceso está limitado a reservas.');
 const coordination=applyCoordination(s,u,a);if(coordination!==null)return coordination;
 switch(a.type){
 case 'restriction.save': {
@@ -21,11 +22,11 @@ if(!validDate(a.start)||(a.end&&!validDate(a.end))||(a.end&&a.end<=a.start))thro
 const next={kind:a.kind,title:text(a.title,160),reason:text(a.reason),start:a.start,end:a.end||'',updated:now,updatedBy:u.id,updatedByName:u.name};
 if(old){const previous={...old};delete previous.history;old.history=[...(old.history||[]),{at:now,author:u.id,authorName:u.name,action:'edit',previous}];Object.assign(old,next)}
 else{m.restrictions=[{id:id(),...next,created:now,author:u.id,authorName:u.name,history:[]},...list]}
-notify('Sanciones e incompatibilidades actualizadas · Flota '+m.fleet,'all','restrictions');break}
+notify('Sanciones e incompatibilidades actualizadas · Flota '+m.fleet,'admins','restrictions');break}
 case 'restriction.delete': {
 admin();const m=find(s.members,a.memberId);const v=find(m.restrictions||[],a.id);if(v.deletedAt)throw Error('El registro ya está borrado.');
 const previous={...v};delete previous.history;v.history=[...(v.history||[]),{at:now,author:u.id,authorName:u.name,action:'delete',previous}];v.deletedAt=now;v.deletedBy=u.id;v.deletedByName=u.name;
-notify('Registro retirado · Flota '+m.fleet,'all','restrictions');break}
+notify('Registro retirado · Flota '+m.fleet,'admins','restrictions');break}
 case 'incident.create': {const m=find(s.members,a.memberId);if(m.status!=='active')throw Error('El asociado está de baja.');if(!s.categories.includes(a.category))throw Error('Categoría no válida.');const driver=a.driver||'Vehículo/general';if(driver!=='Vehículo/general'&&!m.drivers.some((d:Item)=>d.name===driver))throw Error('Conductor no válido.');s.incidents.unshift({id:id(),memberId:m.id,memberSnapshot:{fleet:m.fleet,license:m.license,name:m.name},driver,category:a.category,title:text(a.title,160),description:text(a.description),priority:a.priority==='urgent'?'urgent':'normal',urgentReason:a.priority==='urgent'?text(a.urgentReason,500):'',status:'pending',author:u.id,authorName:u.name,created:now,comments:[],files:files(a.files),measures:[]});notify('Nueva incidencia · Flota '+m.fleet);break}
 case 'incident.comment': {const v=find(s.incidents,a.id);if(['resolved','discarded','annulled'].includes(v.status))throw Error('La incidencia está cerrada.');v.comments.push({id:id(),text:text(a.text),author:u.id,authorName:u.name,created:now,files:files(a.files)});notify('Nueva aportación: '+v.title);break}
 case 'incident.status': {admin();const v=find(s.incidents,a.id);if(!['pending','review','resolved','discarded','annulled'].includes(a.status))throw Error('Estado no válido.');const resolution=text(a.resolution);v.status=a.status;v.resolution=resolution;v.resolvedBy=u.name;v.resolvedAt=now;v.comments.push({id:id(),text:resolution,status:a.status,author:u.id,authorName:u.name,created:now,files:[]});notify('Actualización: '+v.title);break}
@@ -35,19 +36,59 @@ case 'import': {admin();if(!Array.isArray(a.members)||!a.members.length||a.membe
 case 'coverage.send':{admin();const result=coverage(coveringShifts(s),a.week);if(!result.gaps.length)throw Error('El cuadrante está completo.');s.coverageRequests.unshift({id:id(),week:a.week,created:now,responses:[]});notify('Quedan turnos por cubrir · semana '+a.week,'all','schedule');break}
 case 'coverage.reply':{const v=find(s.coverageRequests,a.id);v.responses=v.responses.filter((r:Item)=>r.userId!==u.id);v.responses.push({userId:u.id,name:u.name,text:text(a.text,1000),created:now});notify('Respuesta de cobertura: '+u.name,'admins','schedule');break}
 case 'chat.send': {const channel=a.channel||'general';if(channel!=='general'&&channel!==u.id&&!isAdmin(u))throw Error('Conversación privada.');if(channel!=='general'&&!s.users.some(x=>x.id===channel))throw Error('Destinatario no válido.');if(!a.text?.trim()&&!a.files?.length)throw Error('Escribe un mensaje o adjunta un archivo.');s.messages.push({id:id(),channel,author:u.id,authorName:u.name,text:String(a.text||'').trim().slice(0,5000),created:now,files:files(a.files)});if(channel==='general')notify('Mensaje en el chat general','all','chat');else{notify('Nuevo mensaje privado',isAdmin(u)?channel:'admins','chat')}break}
-case 'document.save': {admin();const title=text(a.title,160);let v=a.id?find(s.documents,a.id):null;const data={title,body:String(a.body||'').slice(0,20000),required:!!a.required,files:files(a.files),author:u.id,created:now,reads:[],version:v?v.version+1:1};if(!data.body.trim()&&!data.files.length)throw Error('Añade texto o un documento.');if(v)Object.assign(v,data);else s.documents.unshift({id:id(),...data});notify('Documento publicado: '+title,'all','documents');break}
-case 'document.read':{const v=find(s.documents,a.id);if(!v.reads.some((r:Item)=>r.userId===u.id))v.reads.push({userId:u.id,name:u.name,created:now,version:v.version});break}
-case 'poll.create': {admin();const options=Array.isArray(a.options)?a.options.map((x:any)=>text(x,150)):[];if(options.length<2||options.length>8||new Set(options).size!==options.length)throw Error('Introduce entre 2 y 8 opciones distintas.');if(!a.closes||Date.parse(a.closes)<=Date.now())throw Error('Selecciona una fecha futura.');s.polls.unshift({id:id(),title:text(a.title,160),options,anonymous:!!a.anonymous,closes:a.closes,votes:[],created:now});notify('Nueva encuesta: '+a.title,'all','polls');break}
-case 'poll.vote': {const v=find(s.polls,a.id);if(Date.parse(v.closes)<Date.now())throw Error('La encuesta está cerrada.');if(!Number.isInteger(a.option)||!v.options[a.option])throw Error('Opción no válida.');v.votes=v.votes.filter((r:Item)=>r.userId!==u.id);v.votes.push({userId:u.id,option:a.option});break}
+case 'document.save': {admin();const title=text(a.title,160);let v=a.id?find(s.documents,a.id):null;const data={title,body:String(a.body||'').slice(0,20000),required:!!a.required,files:files(a.files),author:u.id,created:now,reads:[],version:v?v.version+1:1};if(!data.body.trim()&&!data.files.length)throw Error('Añade texto o un documento.');if(v)Object.assign(v,data);else s.documents.unshift({id:id(),...data});notify('Documento publicado: '+title,'admins','documents');break}
+case 'document.read':{admin();const v=find(s.documents,a.id);if(!v.reads.some((r:Item)=>r.userId===u.id))v.reads.push({userId:u.id,name:u.name,created:now,version:v.version});break}
+case 'poll.create': {admin();const options=Array.isArray(a.options)?a.options.map((x:any)=>text(x,150)):[];if(options.length<2||options.length>8||new Set(options).size!==options.length)throw Error('Introduce entre 2 y 8 opciones distintas.');if(!a.closes||Date.parse(a.closes)<=Date.now())throw Error('Selecciona una fecha futura.');s.polls.unshift({id:id(),title:text(a.title,160),options,anonymous:!!a.anonymous,closes:a.closes,votes:[],created:now});notify('Nueva encuesta: '+a.title,'admins','polls');break}
+case 'poll.vote': {admin();const v=find(s.polls,a.id);if(Date.parse(v.closes)<Date.now())throw Error('La encuesta está cerrada.');if(!Number.isInteger(a.option)||!v.options[a.option])throw Error('Opción no válida.');v.votes=v.votes.filter((r:Item)=>r.userId!==u.id);v.votes.push({userId:u.id,option:a.option});break}
+case 'location.share': {
+if(typeof a.sharing!=='boolean')throw Error('Indica si quieres compartir tu ubicación.');
+u.locationSharing=a.sharing;
+if(!a.sharing)s.locations=(s.locations||[]).filter(x=>x.userId!==u.id);
+break}
+case 'location.update': {
+if(u.locationSharing!==true)throw Error('Activa primero compartir tu ubicación.');
+const lat=Number(a.lat),lng=Number(a.lng),accuracy=a.accuracy==null?null:Number(a.accuracy);
+if(!Number.isFinite(lat)||lat<-90||lat>90||!Number.isFinite(lng)||lng<-180||lng>180||(accuracy!==null&&(!Number.isFinite(accuracy)||accuracy<0||accuracy>100000)))throw Error('Ubicación no válida.');
+s.locations=[...(s.locations||[]).filter(x=>x.userId!==u.id),{userId:u.id,name:u.name,role:u.role,lat,lng,accuracy,source:String(a.source||'web').slice(0,30),updatedAt:now}];
+break}
+case 'delegate.availability': {
+const v=find(s.users,a.userId||u.id);
+if(v.id!==u.id&&!isAdmin(u))throw Error('Solo puedes cambiar tu propia disponibilidad.');
+if(v.role!=='delegate'||v.status!=='active')throw Error('La disponibilidad 24 h es para delegados activos.');
+if(typeof a.onDuty!=='boolean')throw Error('Indica si está de servicio o fuera de servicio.');
+v.onDuty24h=a.onDuty;v.onDutyUpdatedAt=now;v.onDutyUpdatedBy=u.id;
+notify(v.name+(a.onDuty?' está de servicio (24 h)':' está fuera de servicio'),'admins','home');break
+}
 case 'user.update': {
 admin();const v=find(s.users,a.id);
 if(v.role==='root'||v.id===u.id)throw Error('No puedes modificar el superadministrador ni tu propio acceso.');
 if((v.role==='admin'||a.role==='admin')&&u.role!=='root')throw Error('Solo el superadministrador puede gestionar administradores.');
 if(!['admin','delegate','reservation','pending'].includes(a.role)||!['active','blocked','pending'].includes(a.status)||(a.role==='pending'&&a.status==='active'))throw Error('Selecciona un perfil antes de aprobar el acceso.');
-if(a.role==='reservation')return applyReservations(s,u,{...a,type:'reservation.authorize',userId:v.id});
-v.role=a.role;v.status=a.status;delete v.reservationTypes;delete v.memberId;
+let linked:Item|undefined;
+const fleetNumber=String(a.fleetNumber??'').trim();
+if(fleetNumber){linked=s.members.find(m=>String(m.fleet)===fleetNumber);if(!linked)throw Error('No existe ningún asociado con el número '+fleetNumber+'. Revisa el número de flota.');}
+if(a.role==='reservation'){const events=applyReservations(s,u,{...a,type:'reservation.authorize',userId:v.id,memberId:linked?linked.id:a.memberId});if(linked){v.fleet=linked.fleet;if(linked.name)v.name=linked.name;const phone=linked.phone||linked.drivers?.[0]?.phone;if(phone)v.phone=phone;if(linked.email)v.email=linked.email}return events}
+v.role=a.role;v.status=a.status;delete v.reservationTypes;
+if(linked){v.memberId=linked.id;v.fleet=linked.fleet;if(linked.name)v.name=linked.name;const phone=linked.phone||linked.drivers?.[0]?.phone;if(phone)v.phone=phone;if(linked.email)v.email=linked.email}
+else{delete v.memberId;delete v.fleet}
 notify('Tu acceso ha sido actualizado',v.id,'home');break
 }
+case 'demo.purge': {
+admin();
+const demoUsers=new Set(s.users.filter(x=>isDemoRecord('users',x)).map(x=>x.id));
+const demoMembers=new Set(s.members.filter(x=>isDemoRecord('members',x)).map(x=>x.id));
+s.users=s.users.filter(x=>!demoUsers.has(x.id));
+s.members=s.members.filter(x=>!demoMembers.has(x.id));
+s.incidents=s.incidents.filter(x=>!isDemoRecord('incidents',x)&&!demoMembers.has(x.memberId)&&!demoUsers.has(x.author));
+s.messages=s.messages.filter(x=>!isDemoRecord('messages',x)&&!demoUsers.has(x.author));
+s.documents=s.documents.filter(x=>!isDemoRecord('documents',x));
+s.polls=s.polls.filter(x=>!isDemoRecord('polls',x)).map(x=>({...x,votes:(x.votes||[]).filter((v:Item)=>!demoUsers.has(v.userId))}));
+s.shifts=s.shifts.filter(x=>!demoUsers.has(x.userId));
+s.substitutions=(s.substitutions||[]).filter(x=>!demoUsers.has(x.adviserId)&&!demoUsers.has(x.requestedBy));
+s.adviserStatuses=(s.adviserStatuses||[]).filter(x=>!demoUsers.has(x.userId));
+s.locations=(s.locations||[]).filter(x=>!demoUsers.has(x.userId));
+s.coverageRequests=s.coverageRequests.map(x=>({...x,responses:(x.responses||[]).filter((r:Item)=>!demoUsers.has(r.userId))}));
+break}
 case 'categories':{admin();if(!Array.isArray(a.categories)||!a.categories.length)throw Error('Debe existir al menos una categoría.');s.categories=[...new Set(a.categories.map((x:any)=>text(x,100)))];break}
 case 'notification.read': {for(const n of s.notifications)if((!isReservationUser(u)||(n.section==='reservations'&&n.target===u.id))&&(n.target==='all'||n.target===u.id||n.target==='admins'&&isAdmin(u))){if(!n.readBy.includes(u.id))n.readBy.push(u.id)}break}
 default:throw Error('Acción desconocida.')}
