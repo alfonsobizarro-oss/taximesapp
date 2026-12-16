@@ -31,24 +31,39 @@ case 'incident.create': {const m=find(s.members,a.memberId);if(m.status!=='activ
 case 'incident.comment': {const v=find(s.incidents,a.id);if(['resolved','discarded','annulled'].includes(v.status))throw Error('La incidencia está cerrada.');v.comments.push({id:id(),text:text(a.text),author:u.id,authorName:u.name,created:now,files:files(a.files)});notify('Nueva aportación: '+v.title);break}
 case 'incident.status': {admin();const v=find(s.incidents,a.id);if(!['pending','review','resolved','discarded','annulled'].includes(a.status))throw Error('Estado no válido.');const resolution=text(a.resolution);v.status=a.status;v.resolution=resolution;v.resolvedBy=u.name;v.resolvedAt=now;v.comments.push({id:id(),text:resolution,status:a.status,author:u.id,authorName:u.name,created:now,files:[]});notify('Actualización: '+v.title);break}
 case 'incident.measure': {admin();const v=find(s.incidents,a.id);if(a.end&&a.start&&a.end<a.start)throw Error('La fecha final debe ser posterior.');v.measures.push({id:id(),type:text(a.measureType,100),reason:text(a.reason),start:a.start||'',end:a.end||'',author:u.name,created:now});notify('Medida registrada: '+v.title);break}
-case 'member.edit': {admin();const v=find(s.members,a.id);v.history.push({at:now,author:u.name,previous:{...v,history:undefined}});for(const k of ['name','license','plate','model'])v[k]=String(a[k]??v[k]).trim().slice(0,150);v.requirements=Array.isArray(a.requirements)?a.requirements.map((x:any)=>String(x).slice(0,100)).slice(0,50):v.requirements;if(Array.isArray(a.drivers)){v.drivers=a.drivers.slice(0,8).map((d:Item,i:number)=>({id:d.id||id(),name:text(d.name,150),phone:String(d.phone||'').slice(0,30),shift:String(d.shift||'').slice(0,50)}))}v.manual=true;v.updated=now;break}
+case 'member.edit': {admin();const v=find(s.members,a.id);v.history=[...(Array.isArray(v.history)?v.history:[]).slice(-9),{at:now,author:u.name,previous:{name:v.name,plate:v.plate,model:v.model,status:v.status,leftAt:v.leftAt||'',restrictions:v.restrictions||[]}}];for(const k of ['name','license','plate','model'])v[k]=String(a[k]??v[k]).trim().slice(0,150);v.requirements=Array.isArray(a.requirements)?a.requirements.map((x:any)=>String(x).slice(0,100)).slice(0,50):v.requirements;if(Array.isArray(a.drivers)){v.drivers=a.drivers.slice(0,8).map((d:Item,i:number)=>({id:d.id||id(),name:text(d.name,150),phone:String(d.phone||'').slice(0,30),shift:String(d.shift||'').slice(0,50)}))}v.manual=true;v.updated=now;break}
 case 'import': {admin();if(!Array.isArray(a.members)||!a.members.length||a.members.length>2000)throw Error('El archivo no contiene un listado válido.');
 // Estado según fecha de baja (criterio confirmado por Alfonso): de alta
 // si no hay baja o es futura; de baja si ya pasó. Se recalcula aquí y
 // no se fía del status que traiga el cliente.
 const dateOnly=(v:any)=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v:'';
 const statusOf=(m:Item)=>{const leftAt=dateOnly(m.leftAt);return leftAt&&leftAt<=now.slice(0,10)?'inactive':'active'};
+// Historial compacto: guardar la copia completa de cada ficha en cada
+// importación hacía crecer el estado ~0,4 MB por importación de 819
+// fichas hasta chocar con el límite de guardado. Solo se anota cambio
+// de ficha cuando cambian datos sustantivos (no estado/fechas), con
+// una foto mínima, y el historial queda acotado podando también las
+// entradas antiguas voluminosas ya guardadas.
+const HISTORY_MAX=10;
+const snapshot=(m:Item)=>({name:m.name,plate:m.plate,model:m.model,status:m.status,leftAt:m.leftAt||'',restrictions:m.restrictions||[]});
+const compactHistory=(m:Item)=>{m.history=(Array.isArray(m.history)?m.history:[]).slice(-HISTORY_MAX).map((h:Item)=>({at:h.at,author:h.author,previous:snapshot(h.previous||{})}))};
+const same=(x:any,y:any)=>JSON.stringify(x??null)===JSON.stringify(y??null);
+const substantive=['name','license','plate','model','requirements','drivers','email','phone'];
 const seen=new Set();for(const m of a.members){text(m.fleet,30);if(seen.has(m.fleet))throw Error('Número de flota duplicado.');seen.add(m.fleet);text(m.name,150);if(!Array.isArray(m.drivers))throw Error('Conductores no válidos.')}
-for(const m of a.members){const old=s.members.find(x=>x.fleet===m.fleet);const status=statusOf(m);
-if(old){if(old.manual&&a.choices?.[old.fleet]!=='excel'&&a.choices?.[old.fleet]!=='manual')throw Error('Resuelve todos los cambios manuales antes de importar.');old.history.push({at:now,author:u.name,previous:{...old,history:undefined}});
-if(!old.manual||a.choices?.[old.fleet]==='excel'){for(const k of ['name','license','plate','model','requirements','drivers','email','phone'])old[k]=m[k];old.joinedAt=dateOnly(m.joinedAt);old.leftAt=dateOnly(m.leftAt);old.plateAt=dateOnly(m.plateAt);old.status=status;old.manual=false}
+const byFleet=new Map(s.members.map(m=>[m.fleet,m]));
+for(const m of a.members){const old=byFleet.get(m.fleet);const status=statusOf(m);
+if(old){if(old.manual&&a.choices?.[old.fleet]!=='excel'&&a.choices?.[old.fleet]!=='manual')throw Error('Resuelve todos los cambios manuales antes de importar.');
+compactHistory(old);
+if(!old.manual||a.choices?.[old.fleet]==='excel'){
+if(substantive.some(k=>!same(old[k],m[k]))){old.history.push({at:now,author:u.name,previous:snapshot(old)});old.history=old.history.slice(-HISTORY_MAX)}
+for(const k of substantive)old[k]=m[k];old.joinedAt=dateOnly(m.joinedAt);old.leftAt=dateOnly(m.leftAt);old.plateAt=dateOnly(m.plateAt);old.status=status;old.manual=false}
 old.updated=now;old.demo=false}
-else{s.members.push({...m,joinedAt:dateOnly(m.joinedAt),leftAt:dateOnly(m.leftAt),plateAt:dateOnly(m.plateAt),id:id(),status,history:[],manual:false,updated:now,demo:false})}}
+else{const created={...m,joinedAt:dateOnly(m.joinedAt),leftAt:dateOnly(m.leftAt),plateAt:dateOnly(m.plateAt),id:id(),status,history:[],manual:false,updated:now,demo:false};s.members.push(created);byFleet.set(m.fleet,created)}}
 // Ausentes: si el archivo es la base histórica completa (Momento
 // alta/baja) manda él y el ausente sale del directorio archivado, sin
 // marcarlo de baja y conservando su historial; si es el listado
 // mensual de los de alta, el ausente se marca de baja como antes.
-for(const m of s.members)if(!seen.has(m.fleet)&&m.status!=='archived'){m.status=a.historical?'archived':'inactive';m.updated=now}
+for(const m of s.members)if(!seen.has(m.fleet)){compactHistory(m);if(m.status!=='archived'){m.status=a.historical?'archived':'inactive';m.updated=now}}
 notify('Listado de flota actualizado','all','members');break}
 case 'coverage.send':{admin();const result=coverage(coveringShifts(s),a.week);if(!result.gaps.length)throw Error('El cuadrante está completo.');s.coverageRequests.unshift({id:id(),week:a.week,created:now,responses:[]});notify('Quedan turnos por cubrir · semana '+a.week,'all','schedule');break}
 case 'coverage.reply':{const v=find(s.coverageRequests,a.id);v.responses=v.responses.filter((r:Item)=>r.userId!==u.id);v.responses.push({userId:u.id,name:u.name,text:text(a.text,1000),created:now});notify('Respuesta de cobertura: '+u.name,'admins','schedule');break}
