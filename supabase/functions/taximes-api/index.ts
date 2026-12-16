@@ -43,7 +43,7 @@ Deno.serve(async(req:Request)=>{
         if(error)throw error;
         return json({user,state:visible(next,user),version});
       }
-      if(!r.initialized)return json({error:'El administrador principal debe completar la configuración inicial.'},409);
+      if(!r.initialized)return json({error:'El superadministrador debe completar la configuración inicial.'},409);
       if(action.version!==r.version)return json({error:'Hay cambios nuevos. Actualiza y vuelve a guardar.'},409);
       if(action.type==='register'&&user.status==='blocked')return json({error:'Tu acceso está desactivado. Contacta con administración.'},403);
       if(Array.isArray(action.files)){
