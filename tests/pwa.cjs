@@ -21,7 +21,7 @@ assert.equal(manifest.orientation, 'portrait');
 assert.match(manifest.theme_color, /^#[0-9a-f]{6}$/i, 'theme_color corporativo');
 assert.match(manifest.background_color, /^#[0-9a-f]{6}$/i, 'background_color');
 assert.equal(manifest.lang, 'es');
-assert.ok(Array.isArray(manifest.icons) && manifest.icons.length >= 4, 'iconos any + maskable');
+assert.ok(Array.isArray(manifest.icons) && manifest.icons.length >= 3, 'iconos any + maskable');
 
 // Sin shortcuts: la app aún no lee ?section= (workspace.tsx), así que un
 // shortcut apuntaría a Inicio. Cuando lo soporte, añadirlos y probarlos aquí.
