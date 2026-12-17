@@ -7,7 +7,7 @@
 // window.__TAXIMES_VAPID_PUBLIC_KEY__ / window.TAXIMES_CONFIG.vapidPublicKey.
 // Sin clave pública no se inventa nada: se explica y los avisos internos
 // (campana) siguen funcionando.
-import {useEffect, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {BellRing, BellOff, Download, Share} from 'lucide-react';
 import type {Item} from '@/lib/model';
 
@@ -65,6 +65,9 @@ export function PushClient({lang, busy, act, pushSubscriptions}: {
   const [endpoint, setEndpoint] = useState('');
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState('');
+  const [permission, setPermission] = useState('');
+  const [installed] = useState(() => isStandalone());
+  const resynced = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -73,17 +76,33 @@ export function PushClient({lang, busy, act, pushSubscriptions}: {
       if (!active) return;
       setSupported(ok);
       setHasKey(Boolean(vapidPublicKey()));
+      if (active && 'Notification' in window) setPermission(Notification.permission);
       if (ok) {
         try {
           const registration = await navigator.serviceWorker.register('/sw.js');
           const subscription = await registration.pushManager.getSubscription();
-          if (active && subscription) setEndpoint(subscription.endpoint);
+          if (active && subscription) {
+            setEndpoint(subscription.endpoint);
+            // Resincroniza: si este móvil está suscrito pero el servidor no
+            // tiene el endpoint (p. ej. se podó o cambió de cuenta), se
+            // vuelve a guardar una sola vez para que el push llegue de verdad.
+            const json = subscription.toJSON();
+            if (!resynced.current && Notification.permission === 'granted'
+              && json.keys?.p256dh && json.keys?.auth
+              && !(pushSubscriptions || []).some((row) => row.endpoint === subscription.endpoint)) {
+              resynced.current = true;
+              await act({type: 'push.subscribe', subscription: {
+                endpoint: subscription.endpoint,
+                keys: {p256dh: json.keys.p256dh, auth: json.keys.auth},
+              }}, false);
+            }
+          }
         } catch { /* sin service worker: se explica al pulsar */ }
       }
       if (active) setReady(true);
     })();
     return () => { active = false; };
-  }, []);
+  }, [act, pushSubscriptions]);
 
   // Si el navegador renueva la suscripción push, el service worker avisa por
   // postMessage y reenviamos la nueva al servidor para no perder los avisos.
@@ -105,8 +124,8 @@ export function PushClient({lang, busy, act, pushSubscriptions}: {
     return () => navigator.serviceWorker.removeEventListener('message', onMessage);
   }, [act]);
 
-  const subscribed = Boolean(endpoint)
-    && (!pushSubscriptions?.length || pushSubscriptions.some((s) => s.endpoint === endpoint));
+  const onServer = Boolean(endpoint) && (pushSubscriptions || []).some((s) => s.endpoint === endpoint);
+  const subscribed = onServer;
 
   async function enable() {
     setMessage('');
@@ -130,6 +149,7 @@ export function PushClient({lang, busy, act, pushSubscriptions}: {
     setWorking(true);
     try {
       const permission = await Notification.requestPermission();
+      setPermission(permission);
       if (permission !== 'granted') {
         setMessage(t(
           'No has dado permiso de notificaciones. Puedes activarlo en los ajustes del navegador o del móvil.',
@@ -222,6 +242,38 @@ export function PushClient({lang, busy, act, pushSubscriptions}: {
             : t('Activar avisos en este móvil', 'Activa els avisos en aquest mòbil')}
         </button>
       )}
+      {ready && (
+        <ul className="push-status">
+          <li>{installed ? '✅' : 'ℹ️'} {installed
+            ? t('App instalada en la pantalla de inicio.', 'App instal·lada a la pantalla d’inici.')
+            : t('App no instalada: en iPhone es obligatorio para recibir avisos; en Android es recomendable.', 'App no instal·lada: a iPhone és obligatori per rebre avisos; a Android és recomanable.')}</li>
+          <li>{permission === 'granted' ? '✅' : 'ℹ️'} {permission === 'granted'
+            ? t('Permiso de notificaciones concedido.', 'Permís de notificacions concedit.')
+            : permission === 'denied'
+              ? t('Permiso denegado: actívalo en Ajustes del móvil/navegador.', 'Permís denegat: activa’l als Ajustos del mòbil/navegador.')
+              : t('Permiso de notificaciones aún no concedido.', 'Permís de notificacions encara no concedit.')}</li>
+          <li>{onServer ? '✅' : 'ℹ️'} {onServer
+            ? t('Este móvil está registrado en el servidor.', 'Aquest mòbil està registrat al servidor.')
+            : t('Este móvil aún no está registrado en el servidor.', 'Aquest mòbil encara no està registrat al servidor.')}</li>
+        </ul>
+      )}
+      {subscribed && (
+        <button type="button" className="primary push-button" disabled={busy || working} onClick={async () => {
+          setWorking(true); setMessage('');
+          const ok = await act({type: 'push.test'}, false);
+          setWorking(false);
+          setMessage(ok
+            ? t('Aviso de prueba enviado. Cierra la app y comprueba que te llega; si no llega, revisa permiso e instalación.', 'Avís de prova enviat. Tanca l’app i comprova que t’arriba; si no arriba, revisa permís i instal·lació.')
+            : t('No se ha podido enviar la prueba.', 'No s’ha pogut enviar la prova.'));
+        }}>
+          <BellRing size={20}/>{t('Probar aviso ahora', 'Prova l’avís ara')}
+        </button>
+      )}
+      <details className="push-guide">
+        <summary>{t('Cómo instalar y activar avisos', 'Com instal·lar i activar avisos')}</summary>
+        <p><b>iPhone/iPad:</b> {t('abre esta web en Safari → Compartir → «Añadir a pantalla de inicio». Abre la app desde el icono nuevo y pulsa «Activar avisos». Sin instalar, iOS no entrega push.', 'obre aquest web a Safari → Compartir → «Afegeix a la pantalla d’inici». Obre l’app des de la icona nova i prem «Activa els avisos». Sense instal·lar, iOS no lliura push.')}</p>
+        <p><b>Android:</b> {t('Chrome → menú ⋮ → «Instalar app» / «Añadir a pantalla de inicio». Después pulsa «Activar avisos» y acepta el permiso. Si no llegan, Ajustes → Apps → Staff Taximés/Chrome → Notificaciones activadas y batería sin restringir.', 'Chrome → menú ⋮ → «Instal·la l’app» / «Afegeix a la pantalla d’inici». Després prem «Activa els avisos» i accepta el permís. Si no arriben, Ajustos → Apps → Staff Taximés/Chrome → Notificacions activades i bateria sense restringir.')}</p>
+      </details>
       {message && <p className="push-message" role="status">{message}</p>}
     </section>
   );
@@ -253,7 +305,6 @@ export function InstallApp({lang}: {lang: string}) {
   }, []);
 
   if (installed) return null;
-  if (!promptEvent && !showIosHelp) return null;
 
   return (
     <section className="panel padded install-card">
@@ -273,11 +324,17 @@ export function InstallApp({lang}: {lang: string}) {
             <Download size={20}/>{t('Instalar Staff Taximés', 'Instal·la Staff Taximés')}
           </button>
         </>
-      ) : (
+      ) : showIosHelp ? (
         <p className="install-ios">
           <Share size={18}/>
-          {t('En iPhone/iPad: toca Compartir y después «Añadir a pantalla de inicio».',
-            'A iPhone/iPad: toca Compartir i després «Afegeix a la pantalla d’inici».')}
+          {t('En iPhone/iPad: Safari → Compartir → «Añadir a pantalla de inicio». Después abre la app desde el icono y activa los avisos.',
+            'A iPhone/iPad: Safari → Compartir → «Afegeix a la pantalla d’inici». Després obre l’app des de la icona i activa els avisos.')}
+        </p>
+      ) : (
+        <p className="install-ios">
+          <Download size={18}/>
+          {t('En Android: Chrome → menú ⋮ → «Instalar app» o «Añadir a pantalla de inicio». Después activa los avisos y prueba con «Probar aviso ahora».',
+            'A Android: Chrome → menú ⋮ → «Instal·la l’app» o «Afegeix a la pantalla d’inici». Després activa els avisos i prova amb «Prova l’avís ara».')}
         </p>
       )}
     </section>

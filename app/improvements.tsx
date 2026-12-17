@@ -523,3 +523,156 @@ export function MonthlyStatsPanel({lang, incidents, members}: {
     </section>
   );
 }
+
+/* ------------------------------------------------------------------ */
+/* Incidencia en 10 segundos: escaneo + autocompletado flota/matrícula */
+/* ------------------------------------------------------------------ */
+
+const normalizePlate = (value: unknown) =>
+  String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+export function QuickIncident({lang, members, onPick}: {
+  lang: Lang;
+  members: Item[];
+  onPick: (member: Item) => void;
+}) {
+  const t = tr(lang);
+  const [query, setQuery] = useState('');
+  const [scanning, setScanning] = useState(false);
+  const [message, setMessage] = useState('');
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const timerRef = useRef<number | null>(null);
+
+  const active = useMemo(
+    () => (members || []).filter((m) => m.status === 'active'),
+    [members],
+  );
+  const needle = normalizePlate(query);
+  const results = useMemo(() => {
+    if (!needle) return [];
+    return active.filter((m) =>
+      normalizePlate(m.fleet) === needle
+      || normalizePlate(m.plate).includes(needle)
+      || normalizePlate(m.license) === needle
+      || String(m.name || '').toLowerCase().includes(query.trim().toLowerCase()),
+    ).slice(0, 6);
+  }, [active, needle, query]);
+
+  function stopScan() {
+    if (timerRef.current) window.clearInterval(timerRef.current);
+    timerRef.current = null;
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    setScanning(false);
+  }
+  useEffect(() => stopScan, []);
+
+  function matchText(raw: string): boolean {
+    const text = normalizePlate(raw);
+    if (!text) return false;
+    const member = active.find((m) =>
+      (normalizePlate(m.plate) && text.includes(normalizePlate(m.plate)))
+      || normalizePlate(m.fleet) === text
+      || normalizePlate(m.license) === text);
+    if (member) { stopScan(); onPick(member); return true; }
+    const plate = text.match(/\d{4}[A-Z]{3}/)?.[0];
+    if (plate) { setQuery(plate); setMessage(t(
+      'Matrícula leída: elige el coche de la lista.',
+      'Matrícula llegida: tria el cotxe de la llista.')); }
+    return false;
+  }
+
+  async function scan() {
+    setMessage('');
+    const w = window as unknown as {
+      BarcodeDetector?: new (options?: Item) => {detect: (source: CanvasImageSource) => Promise<{rawValue?: string}[]>};
+      TextDetector?: new () => {detect: (source: CanvasImageSource) => Promise<{rawValue?: string}[]>};
+    };
+    if (!navigator.mediaDevices?.getUserMedia || (!w.BarcodeDetector && !w.TextDetector)) {
+      setMessage(t(
+        'Este móvil no permite leer matrícula/código desde la web. Teclea flota o matrícula y toca el coche.',
+        'Aquest mòbil no permet llegir matrícula/codi des del web. Escriu flota o matrícula i toca el cotxe.'));
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {facingMode: 'environment'}, audio: false,
+      });
+      streamRef.current = stream;
+      setScanning(true);
+      requestAnimationFrame(async () => {
+        const video = videoRef.current;
+        if (!video) return;
+        video.srcObject = stream;
+        await video.play().catch(() => {});
+        const detectors = [
+          w.BarcodeDetector ? new w.BarcodeDetector() : null,
+          w.TextDetector ? new w.TextDetector() : null,
+        ].filter(Boolean) as {detect: (source: CanvasImageSource) => Promise<{rawValue?: string}[]>}[];
+        timerRef.current = window.setInterval(async () => {
+          if (!videoRef.current || video.readyState < 2) return;
+          for (const detector of detectors) {
+            try {
+              const found = await detector.detect(video);
+              for (const item of found) if (item.rawValue && matchText(item.rawValue)) return;
+            } catch { /* siguiente intento */ }
+          }
+        }, 700);
+        window.setTimeout(() => {
+          if (streamRef.current) {
+            stopScan();
+            setMessage(t(
+              'No se ha leído. Teclea flota o matrícula y toca el coche.',
+              'No s’ha llegit. Escriu flota o matrícula i toca el cotxe.'));
+          }
+        }, 30000);
+      });
+    } catch {
+      setMessage(t(
+        'Sin permiso de cámara. Teclea flota o matrícula y toca el coche.',
+        'Sense permís de càmera. Escriu flota o matrícula i toca el cotxe.'));
+    }
+  }
+
+  return (
+    <section className="panel padded quick-incident">
+      <div className="panel-heading">
+        <h2><Camera size={20}/> {t('Incidencia en 10 segundos', 'Incidència en 10 segons')}</h2>
+      </div>
+      <p>{t('Escanea la matrícula/código o teclea flota o matrícula. Al tocar el coche se abre la incidencia ya rellenada.',
+        'Escaneja la matrícula/codi o escriu flota o matrícula. En tocar el cotxe s’obre la incidència ja emplenada.')}</p>
+      <div className="quick-incident-row">
+        <label className="search">
+          <Search size={19}/>
+          <input value={query} onChange={(e) => setQuery(e.target.value)}
+            placeholder={t('Flota o matrícula…', 'Flota o matrícula…')}
+            autoComplete="off" inputMode="search"/>
+        </label>
+        {scanning
+          ? <button type="button" className="secondary" onClick={stopScan}>
+              <Square size={18}/>{t('Parar cámara', 'Atura la càmera')}</button>
+          : <button type="button" className="primary" onClick={scan}>
+              <Camera size={18}/>{t('Escanear', 'Escaneja')}</button>}
+      </div>
+      {scanning && <video ref={videoRef} className="quick-incident-video" playsInline muted/>}
+      {!!results.length && (
+        <div className="quick-incident-results">
+          {results.map((m) => (
+            <button key={m.id} type="button" className="global-search-row" onClick={() => onPick(m)}>
+              <span className="global-search-fleet">{m.fleet}</span>
+              <span className="row-main"><strong>{m.name}</strong>
+                <small>{[m.plate, m.model].filter(Boolean).join(' · ')}</small></span>
+              <ChevronRight size={18}/>
+            </button>
+          ))}
+        </div>
+      )}
+      {needle && !results.length && (
+        <p className="empty">{t('Ningún coche de alta con eso. Revisa flota/matrícula.',
+          'Cap cotxe d’alta amb això. Revisa flota/matrícula.')}</p>
+      )}
+      {message && <p className="push-message" role="status">{message}</p>}
+    </section>
+  );
+}

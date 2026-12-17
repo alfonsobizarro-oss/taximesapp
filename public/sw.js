@@ -14,7 +14,7 @@
  */
 'use strict';
 
-var CACHE_VERSION = 'taximes-shell-v2-2026-12-17';
+var CACHE_VERSION = 'taximes-shell-v3-2026-12-17';
 var SHELL_ASSETS = [
   '/manifest.webmanifest',
   '/icon-192.png',

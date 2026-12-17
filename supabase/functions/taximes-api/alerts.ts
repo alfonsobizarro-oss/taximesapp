@@ -193,10 +193,67 @@ export function addEscalationAlert(state: Item, incident: Item, now: Date = new 
   );
 }
 
-// Genera los avisos internos que falten hoy: delegados sin apuntarse,
-// reincidencias y escalados. Idempotente; devuelve los avisos creados.
-export function syncAlerts(state: Item, now: Date = new Date()): Item[] {
+// --- Turno día/noche sin delegado -------------------------------------------
+// Periodos operativos: día 06:00-18:00 y noche 18:00-06:00 (día siguiente).
+// Se avisa una sola vez por periodo (dedupeKey fecha+tipo) cuando el periodo
+// ya empezó o empieza en las próximas 12 h y ningún delegado activo tiene un
+// tramo que lo solape. Admin/root apuntados no cuentan: el aviso es para que
+// un delegado cubra. Target 'all' = root/admin/delegate (nunca reservation),
+// así que también sale por push a quien tenga suscripción.
+export function madridDateTime(now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(now);
+  const get = (type: string) => parts.find(part => part.type === type)?.value || '00';
+  return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}`;
+}
+
+function naiveAddHours(value: string, hours: number): string {
+  const date = new Date(value + ':00Z');
+  date.setUTCHours(date.getUTCHours() + hours);
+  return date.toISOString().slice(0, 16);
+}
+
+export function uncoveredShiftPeriods(state: Item, now: Date = new Date()) {
+  const localNow = madridDateTime(now);
+  const horizon = naiveAddHours(localNow, 12);
+  const delegateIds = new Set((state.users || [])
+    .filter((user: Item) => user.role === 'delegate' && user.status === 'active' && !user.demo)
+    .map((user: Item) => user.id));
+  const periods: {date: string; kind: 'day' | 'night'; start: string; end: string}[] = [];
+  for (const offset of [-1, 0, 1]) {
+    const date = dateAdd(localNow.slice(0, 10), offset);
+    periods.push({date, kind: 'day', start: date + 'T06:00', end: date + 'T18:00'});
+    periods.push({date, kind: 'night', start: date + 'T18:00', end: dateAdd(date, 1) + 'T06:00'});
+  }
+  return periods.filter(period => period.end > localNow && period.start <= horizon
+    && !(state.shifts || []).some((shift: Item) => delegateIds.has(shift.userId)
+      && shift.status !== 'cancelled'
+      && typeof shift.start === 'string' && typeof shift.end === 'string'
+      && shift.start < period.end && shift.end > period.start));
+}
+
+export function addUncoveredShiftAlerts(state: Item, now: Date = new Date()): Item[] {
   const created: Item[] = [];
+  for (const period of uncoveredShiftPeriods(state, now)) {
+    const label = period.kind === 'day' ? 'día (06:00–18:00)' : 'noche (18:00–06:00)';
+    const notification = addNotification(
+      state, now,
+      `shift-uncovered:${period.date}:${period.kind}`,
+      `Turno de ${label} sin delegado apuntado · ${period.date} · ¿Quién puede cubrirlo?`,
+      'all', 'schedule',
+      {kind: 'shift-uncovered', date: period.date, shiftKind: period.kind},
+    );
+    if (notification) created.push(notification);
+  }
+  return created;
+}
+
+// Genera los avisos internos que falten hoy: turnos sin delegado, delegados
+// sin apuntarse, reincidencias y escalados. Idempotente; devuelve los creados.
+export function syncAlerts(state: Item, now: Date = new Date()): Item[] {
+  const created: Item[] = [...addUncoveredShiftAlerts(state, now)];
   const date = madridDate(now);
 
   for (const delegate of delegatesWithoutShift(state.users || [], state.shifts || [], date)) {
@@ -314,6 +371,6 @@ export function pushTargetsForNotification(state: Item, notification: Item): Ite
     if (notification.target === 'admins') return ['root', 'admin'].includes(user.role);
     if (notification.target === 'all') return ['root', 'admin', 'delegate'].includes(user.role);
     if (notification.target !== user.id) return false;
-    return user.role !== 'reservation' || notification.section === 'reservations';
+    return user.role !== 'reservation' || notification.section === 'reservations' || notification.kind === 'push-test';
   });
 }
