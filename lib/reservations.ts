@@ -114,3 +114,69 @@ export function applyReservations(s: State, u: Item, a: Item, clock = new Date()
   r.updatedAt=now;r.updatedBy=u.id;
   return event(r.id,before,r);
 }
+
+// Plazas del vehículo según la ficha: campo seats si existe o el requisito
+// «N plazas» de requirements (se toma el mayor si hubiera varios).
+export function memberSeats(member: Item): number | null {
+  if (Number.isFinite(Number(member?.seats)) && Number(member.seats) > 0) return Number(member.seats);
+  let seats: number | null = null;
+  for (const requirement of Array.isArray(member?.requirements) ? member.requirements : []) {
+    const match = String(requirement).match(/(\d+)\s*plazas/i);
+    if (match) seats = Math.max(seats ?? 0, Number(match[1]));
+  }
+  return seats;
+}
+
+// Sugerencia de asignación para una reserva: asociados de reservas activos,
+// autorizados para el tipo, con ficha de alta y plazas suficientes si la
+// reserva lleva pasajeros. Orden: menos reservas asignadas futuras primero
+// y, a igualdad, el vehículo de plazas más ajustadas. No hay dato de zona
+// en el estado, así que no se usa. `score` es orientativo (más = mejor);
+// el orden devuelto es el criterio válido.
+export function suggestAssignees(s: State, reservation: Item, now = new Date()) {
+  const passengers = reservation?.passengers == null || reservation.passengers === ''
+    ? null
+    : Number(reservation.passengers);
+  const candidates = [];
+  for (const user of s.users || []) {
+    if (user.demo || !canReserve(user, reservation?.kind)) continue;
+    const member = (s.members || []).find(m => m.id === user.memberId);
+    if (!member || member.demo || member.status !== 'active') continue;
+    const seats = memberSeats(member);
+    if (passengers !== null && Number.isFinite(passengers) && (seats === null || seats < passengers)) continue;
+    const futureAssigned = (s.reservations || []).filter(r =>
+      r.assignedTo === user.id && r.status === 'assigned' && r.id !== reservation?.id
+      && Number.isFinite(Date.parse(r.start)) && Date.parse(r.start) >= now.getTime()).length;
+    const extraSeats = seats !== null && passengers !== null && Number.isFinite(passengers)
+      ? seats - passengers
+      : null;
+    const reasons = [
+      `Autorizado para ${reservation.kind}`,
+      futureAssigned === 0
+        ? 'Sin reservas asignadas futuras'
+        : `${futureAssigned} reserva${futureAssigned === 1 ? '' : 's'} asignada${futureAssigned === 1 ? '' : 's'} futura${futureAssigned === 1 ? '' : 's'}`,
+    ];
+    if (seats !== null) {
+      reasons.push(extraSeats === null
+        ? `${seats} plazas`
+        : `${seats} plazas para ${passengers} pasajeros (sobran ${extraSeats})`);
+    }
+    candidates.push({
+      userId: user.id,
+      name: user.name,
+      fleet: member.fleet,
+      plate: member.plate || '',
+      model: member.model || '',
+      seats,
+      futureAssigned,
+      extraSeats,
+      score: 100 - futureAssigned * 10 - Math.min(extraSeats ?? 5, 9),
+      reasons,
+    });
+  }
+  return candidates.sort((a, b) =>
+    a.futureAssigned - b.futureAssigned
+    || (a.extraSeats ?? Number.POSITIVE_INFINITY) - (b.extraSeats ?? Number.POSITIVE_INFINITY)
+    || (a.seats ?? Number.POSITIVE_INFINITY) - (b.seats ?? Number.POSITIVE_INFINITY)
+    || String(a.name).localeCompare(String(b.name)));
+}

@@ -1,21 +1,38 @@
 {
-  "name": "Staff Taximés",
-  "short_name": "Staff Taximés",
-  "start_url": "/",
-  "display": "standalone",
   "background_color": "#050507",
-  "theme_color": "#050507",
-  "lang": "es",
+  "categories": [
+    "business",
+    "productivity"
+  ],
+  "description": "Coordinación, comunicación e incidencias del equipo de Taximés.",
+  "dir": "ltr",
+  "display": "standalone",
   "icons": [
     {
-      "src": "/icon-192.png",
+      "purpose": "any",
       "sizes": "192x192",
+      "src": "/icon-192.png",
       "type": "image/png"
     },
     {
-      "src": "/icon-512.png",
+      "purpose": "any",
       "sizes": "512x512",
+      "src": "/icon-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "/icon-512.png",
       "type": "image/png"
     }
-  ]
+  ],
+  "id": "/",
+  "lang": "es",
+  "name": "Staff Taximés",
+  "orientation": "portrait",
+  "scope": "/",
+  "short_name": "Staff Taximés",
+  "start_url": "/",
+  "theme_color": "#050507"
 }

@@ -3,14 +3,16 @@ import {isDemoRecord} from './demo-records';
 import {coveringShifts} from './advisers';
 import {applyCoordination} from './coordination';
 import {State,Item,isAdmin,coverage} from './model';
+import {syncAlerts,addRepeatOffenderAlert} from './alerts';
 const text=(x:any,max=5000)=>{if(typeof x!=='string'||!x.trim()||x.length>max)throw Error('Revisa los campos obligatorios.');return x.trim()};
 const id=()=>crypto.randomUUID();
-export function apply(s:State,u:Item,a:Item){const now=new Date().toISOString();const admin=()=>{if(!isAdmin(u))throw Error('Esta acción corresponde a administración.')};const find=(list:Item[],key:string)=>{const v=list.find(x=>x.id===key);if(!v)throw Error('No se ha encontrado el registro.');return v};const notify=(title:string,target='all',section='incidents')=>s.notifications.unshift({id:id(),title,target,section,created:now,readBy:[]});const files=(f:any)=>Array.isArray(f)?f.slice(0,5):[];
+export function apply(s:State,u:Item,a:Item){const now=new Date().toISOString();const admin=()=>{if(!isAdmin(u))throw Error('Esta acción corresponde a administración.')};const find=(list:Item[],key:string)=>{const v=list.find(x=>x.id===key);if(!v)throw Error('No se ha encontrado el registro.');return v};const notify=(title:string,target='all',section='incidents',extra:Item={})=>s.notifications.unshift({id:id(),title,target,section,created:now,readBy:[],...extra});
+const files=(f:any)=>{if(f==null)return[];if(!Array.isArray(f)||f.length>5)throw Error('Máximo 5 archivos por registro.');return f.map((file:any)=>{if(!file||typeof file.id!=='string'||!file.id.trim()||file.id.length>128)throw Error('Archivo no válido.');const type=typeof file.type==='string'?file.type.slice(0,100):'';const kind=type.startsWith('image/')?'foto':type.startsWith('audio/')?'audio':'archivo';return {id:file.id,...(typeof file.name==='string'?{name:file.name.slice(0,255)}:{}),...(type?{type,kind}:{}),...(Number.isFinite(file.size)&&file.size>=0?{size:file.size}:{})}})};
 if(a.type==='register'){if(u.status==='active')throw Error('Tu acceso ya está aprobado.');if(u.status==='blocked')throw Error('Tu acceso está desactivado.');u.name=text(a.name,100);u.phone=String(a.phone||'').slice(0,30);u.status='pending';u.role='pending';delete u.reservationTypes;delete u.memberId;if(!s.users.some(x=>x.id===u.id))s.users.push(u);notify('Nueva solicitud de acceso: '+u.name,'admins','users');return}
 if(u.status!=='active')throw Error('Tu acceso está pendiente de aprobación.');
 const reservations=applyReservations(s,u,a);if(reservations!==null)return reservations;
 if(!['root','admin','delegate','reservation'].includes(u.role))throw Error('Perfil pendiente de asignación.');
-if(isReservationUser(u)&&!['notification.read','location.share','location.update'].includes(a.type))throw Error('Tu acceso está limitado a reservas.');
+if(isReservationUser(u)&&!['notification.read','location.share','location.update','push.subscribe','push.unsubscribe'].includes(a.type))throw Error('Tu acceso está limitado a reservas.');
 const coordination=applyCoordination(s,u,a);if(coordination!==null)return coordination;
 switch(a.type){
 case 'restriction.save': {
@@ -27,7 +29,7 @@ case 'restriction.delete': {
 admin();const m=find(s.members,a.memberId);const v=find(m.restrictions||[],a.id);if(v.deletedAt)throw Error('El registro ya está borrado.');
 const previous={...v};delete previous.history;v.history=[...(v.history||[]),{at:now,author:u.id,authorName:u.name,action:'delete',previous}];v.deletedAt=now;v.deletedBy=u.id;v.deletedByName=u.name;
 notify('Registro retirado · Flota '+m.fleet,'admins','restrictions');break}
-case 'incident.create': {const m=find(s.members,a.memberId);if(m.status!=='active')throw Error('El asociado está de baja.');if(!s.categories.includes(a.category))throw Error('Categoría no válida.');const driver=a.driver||'Vehículo/general';if(driver!=='Vehículo/general'&&!m.drivers.some((d:Item)=>d.name===driver))throw Error('Conductor no válido.');s.incidents.unshift({id:id(),memberId:m.id,memberSnapshot:{fleet:m.fleet,license:m.license,name:m.name},driver,category:a.category,title:text(a.title,160),description:text(a.description),priority:a.priority==='urgent'?'urgent':'normal',urgentReason:a.priority==='urgent'?text(a.urgentReason,500):'',status:'pending',author:u.id,authorName:u.name,created:now,comments:[],files:files(a.files),measures:[]});notify('Nueva incidencia · Flota '+m.fleet);break}
+case 'incident.create': {const m=find(s.members,a.memberId);if(m.status!=='active')throw Error('El asociado está de baja.');if(!s.categories.includes(a.category))throw Error('Categoría no válida.');const driver=a.driver||'Vehículo/general';if(driver!=='Vehículo/general'&&!m.drivers.some((d:Item)=>d.name===driver))throw Error('Conductor no válido.');s.incidents.unshift({id:id(),memberId:m.id,memberSnapshot:{fleet:m.fleet,license:m.license,name:m.name},driver,category:a.category,title:text(a.title,160),description:text(a.description),priority:a.priority==='urgent'?'urgent':'normal',urgentReason:a.priority==='urgent'?text(a.urgentReason,500):'',status:'pending',author:u.id,authorName:u.name,created:now,comments:[],files:files(a.files),measures:[]});notify('Nueva incidencia · Flota '+m.fleet);addRepeatOffenderAlert(s,m.id,new Date(now));break}
 case 'incident.comment': {const v=find(s.incidents,a.id);if(['resolved','discarded','annulled'].includes(v.status))throw Error('La incidencia está cerrada.');v.comments.push({id:id(),text:text(a.text),author:u.id,authorName:u.name,created:now,files:files(a.files)});notify('Nueva aportación: '+v.title);break}
 case 'incident.status': {admin();const v=find(s.incidents,a.id);if(!['pending','review','resolved','discarded','annulled'].includes(a.status))throw Error('Estado no válido.');const resolution=text(a.resolution);v.status=a.status;v.resolution=resolution;v.resolvedBy=u.name;v.resolvedAt=now;v.comments.push({id:id(),text:resolution,status:a.status,author:u.id,authorName:u.name,created:now,files:[]});notify('Actualización: '+v.title);break}
 case 'incident.measure': {admin();const v=find(s.incidents,a.id);if(a.end&&a.start&&a.end<a.start)throw Error('La fecha final debe ser posterior.');v.measures.push({id:id(),type:text(a.measureType,100),reason:text(a.reason),start:a.start||'',end:a.end||'',author:u.name,created:now});notify('Medida registrada: '+v.title);break}
@@ -81,7 +83,7 @@ case 'location.update': {
 if(u.locationSharing!==true)throw Error('Activa primero compartir tu ubicación.');
 const lat=Number(a.lat),lng=Number(a.lng),accuracy=a.accuracy==null?null:Number(a.accuracy);
 if(!Number.isFinite(lat)||lat<-90||lat>90||!Number.isFinite(lng)||lng<-180||lng>180||(accuracy!==null&&(!Number.isFinite(accuracy)||accuracy<0||accuracy>100000)))throw Error('Ubicación no válida.');
-s.locations=[...(s.locations||[]).filter(x=>x.userId!==u.id),{userId:u.id,name:u.name,role:u.role,lat,lng,accuracy,source:String(a.source||'web').slice(0,30),updatedAt:now}];
+s.locations=[...(s.locations||[]).filter(x=>x.userId!==u.id),{id:u.id,userId:u.id,name:u.name,role:u.role,lat,lng,accuracy,source:String(a.source||'web').slice(0,30),updatedAt:now}];
 break}
 case 'delegate.availability': {
 const v=find(s.users,a.userId||u.id);
@@ -119,9 +121,56 @@ s.shifts=s.shifts.filter(x=>!demoUsers.has(x.userId));
 s.substitutions=(s.substitutions||[]).filter(x=>!demoUsers.has(x.adviserId)&&!demoUsers.has(x.requestedBy));
 s.adviserStatuses=(s.adviserStatuses||[]).filter(x=>!demoUsers.has(x.userId));
 s.locations=(s.locations||[]).filter(x=>!demoUsers.has(x.userId));
+s.handovers=(s.handovers||[]).filter(x=>!demoUsers.has(x.author));
+s.pushSubscriptions=(s.pushSubscriptions||[]).filter(x=>!demoUsers.has(x.userId));
 s.coverageRequests=s.coverageRequests.map(x=>({...x,responses:(x.responses||[]).filter((r:Item)=>!demoUsers.has(r.userId))}));
 break}
 case 'categories':{admin();if(!Array.isArray(a.categories)||!a.categories.length)throw Error('Debe existir al menos una categoría.');s.categories=[...new Set(a.categories.map((x:any)=>text(x,100)))];break}
+case 'handover.create': {
+// Relevo de turno: root/admin/delegate activos (reservation queda fuera por
+// la guarda anterior). Visible para esos tres roles vía visible(); el aviso
+// 'all'/'schedule' tampoco llega a reservation, que solo recibe avisos de
+// reservas dirigidos a su usuario.
+const kinds:Record<string,string>={day:'day',dia:'day','día':'day',night:'night',noche:'night'};
+const shiftKindRaw=a.shiftKind==null||a.shiftKind===''?'':String(a.shiftKind).toLowerCase();
+if(shiftKindRaw&&!kinds[shiftKindRaw])throw Error('Turno no válido: día o noche.');
+const handover={id:id(),author:u.id,authorName:u.name,text:text(a.text,2000),created:now,...(shiftKindRaw?{shiftKind:kinds[shiftKindRaw]}:{})};
+s.handovers=[handover,...(s.handovers||[])].slice(0,100);
+notify('Relevo de turno · '+u.name,'all','schedule',{kind:'handover',recordId:handover.id});break}
+case 'alerts.sync': {
+// Genera los avisos internos que falten hoy (delegado sin apuntarse,
+// reincidencia, escalado 24/48 h). Idempotente por dedupeKey: invocarlo
+// varias veces el mismo día no duplica avisos.
+syncAlerts(s,new Date(now));break}
+// Web push: solo se guardan suscripciones. El envío real NO está activado:
+// faltan las claves VAPID (pública/privada/subject) en los secretos de
+// Supabase y el envío desde la Edge Function tras el commit. Cada usuario
+// gestiona solo las suyas y visible() nunca expone endpoints ajenos.
+// OJO persistencia: handovers y pushSubscriptions son colecciones nuevas;
+// la migración SQL debe añadirlas a tx_records (kind + listas de
+// tx_load/tx_commit) o se pierden al recargar. Por eso cada registro
+// lleva id, como exige tx_records (body->>'id' = id).
+case 'push.subscribe': {
+const subscription=a.subscription&&typeof a.subscription==='object'?a.subscription:a;
+const endpoint=typeof subscription.endpoint==='string'?subscription.endpoint:'';
+let url:URL;try{url=new URL(endpoint)}catch{throw Error('Suscripción push no válida.')}
+if(url.protocol!=='https:'||url.username||url.password||endpoint.length>2048)throw Error('Suscripción push no válida.');
+const key=(v:any)=>typeof v==='string'&&v.length>=8&&v.length<=512&&/^[A-Za-z0-9_-]+={0,2}$/.test(v)?v:null;
+const p256dh=key(subscription.keys?.p256dh),auth=key(subscription.keys?.auth);
+if(!p256dh||!auth)throw Error('Suscripción push no válida.');
+s.pushSubscriptions||=[];
+// Dedupe por endpoint: si el dispositivo cambia de cuenta, la suscripción
+// pasa al usuario actual y deja de pertenecer al anterior.
+const existing=s.pushSubscriptions.find(x=>x.endpoint===endpoint);
+if(existing){existing.id||=id();existing.userId=u.id;existing.keys={p256dh,auth};existing.created=now}
+else{if(s.pushSubscriptions.filter(x=>x.userId===u.id).length>=10)throw Error('Demasiados dispositivos suscritos. Desactiva las notificaciones en alguno antes de añadir otro.');s.pushSubscriptions.push({id:id(),userId:u.id,endpoint,keys:{p256dh,auth},created:now})}
+break}
+case 'push.unsubscribe': {
+const endpoint=typeof a.endpoint==='string'?a.endpoint:(typeof a.subscription?.endpoint==='string'?a.subscription.endpoint:'');
+if(!endpoint)throw Error('Indica la suscripción que quieres desactivar.');
+// Solo la propia; si no existe o es de otro usuario no se toca nada.
+s.pushSubscriptions=(s.pushSubscriptions||[]).filter(x=>!(x.userId===u.id&&x.endpoint===endpoint));
+break}
 case 'notification.read': {for(const n of s.notifications)if((!isReservationUser(u)||(n.section==='reservations'&&n.target===u.id))&&(n.target==='all'||n.target===u.id||n.target==='admins'&&isAdmin(u))){if(!n.readBy.includes(u.id))n.readBy.push(u.id)}break}
 default:throw Error('Acción desconocida.')}
 s.audit.unshift({id:id(),type:a.type,author:u.name,created:now,record:a.id||''});s.audit=s.audit.slice(0,3000);s.notifications=s.notifications.slice(0,2000);
