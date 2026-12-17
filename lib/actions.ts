@@ -12,7 +12,7 @@ if(a.type==='register'){if(u.status==='active')throw Error('Tu acceso ya está a
 if(u.status!=='active')throw Error('Tu acceso está pendiente de aprobación.');
 const reservations=applyReservations(s,u,a);if(reservations!==null)return reservations;
 if(!['root','admin','delegate','reservation'].includes(u.role))throw Error('Perfil pendiente de asignación.');
-if(isReservationUser(u)&&!['notification.read','location.share','location.update','push.subscribe','push.unsubscribe'].includes(a.type))throw Error('Tu acceso está limitado a reservas.');
+if(isReservationUser(u)&&!['notification.read','location.share','location.update','push.subscribe','push.unsubscribe','push.test'].includes(a.type))throw Error('Tu acceso está limitado a reservas.');
 const coordination=applyCoordination(s,u,a);if(coordination!==null)return coordination;
 switch(a.type){
 case 'restriction.save': {
@@ -171,6 +171,13 @@ if(!endpoint)throw Error('Indica la suscripción que quieres desactivar.');
 // Solo la propia; si no existe o es de otro usuario no se toca nada.
 s.pushSubscriptions=(s.pushSubscriptions||[]).filter(x=>!(x.userId===u.id&&x.endpoint===endpoint));
 break}
+case 'push.test': {
+// Aviso de prueba solo para uno mismo: crea notificación interna y la Edge
+// Function la envía por push a las suscripciones propias. Anti-spam: 1/min.
+if(!(s.pushSubscriptions||[]).some(x=>x.userId===u.id))throw Error('Este móvil no tiene avisos activados todavía. Actívalos primero.');
+const last=(s.notifications||[]).find(n=>n.kind==='push-test'&&n.target===u.id);
+if(last&&Date.parse(now)-Date.parse(last.created)<60000)throw Error('Espera un minuto antes de enviar otro aviso de prueba.');
+notify('Aviso de prueba de Staff Taximés · Si lo ves con la app cerrada, los avisos funcionan.',u.id,'home',{kind:'push-test'});break}
 case 'notification.read': {for(const n of s.notifications)if((!isReservationUser(u)||(n.section==='reservations'&&n.target===u.id))&&(n.target==='all'||n.target===u.id||n.target==='admins'&&isAdmin(u))){if(!n.readBy.includes(u.id))n.readBy.push(u.id)}break}
 default:throw Error('Acción desconocida.')}
 s.audit.unshift({id:id(),type:a.type,author:u.name,created:now,record:a.id||''});s.audit=s.audit.slice(0,3000);s.notifications=s.notifications.slice(0,2000);

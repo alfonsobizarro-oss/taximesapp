@@ -191,6 +191,40 @@ for (const directory of ['lib', 'supabase/functions/taximes-api']) {
     assert.ok(!s.pushSubscriptions.some(p => p.endpoint === 'https://push.example.com/admin'));
   }
 
+  // --- Turno sin delegado + aviso push de prueba ---
+  {
+    const s = baseState();
+    s.shifts = [];
+    // 2026-12-17 17:00 Madrid (16:00 UTC): noche de hoy empieza en 1 h y
+    // nadie la cubre; el día de hoy ya casi termina y tampoco hay delegado.
+    const at = new Date('2026-12-17T16:00:00Z');
+    alerts.syncAlerts(s, at);
+    alerts.syncAlerts(s, at);
+    const uncovered = s.notifications.filter(n => n.kind === 'shift-uncovered');
+    assert.equal(uncovered.length, 2, 'día y noche sin delegado, sin duplicar');
+    assert.ok(uncovered.every(n => n.target === 'all' && n.section === 'schedule'));
+    assert.ok(visible(s, delegate).notifications.some(n => n.kind === 'shift-uncovered'));
+    assert.ok(!visible(s, reservationUser).notifications.some(n => n.kind === 'shift-uncovered'));
+    // Con un delegado apuntado a la noche, ese periodo ya no avisa.
+    const s2 = baseState();
+    s2.shifts = [{id: 'sh-n', userId: 'del', start: '2026-12-17T18:00', end: '2026-12-18T06:00', status: 'confirmed'}];
+    alerts.syncAlerts(s2, at);
+    assert.ok(!s2.notifications.some(n => n.kind === 'shift-uncovered' && n.shiftKind === 'night'));
+    // Un admin apuntado no cubre el turno de delegado.
+    const s3 = baseState();
+    s3.shifts = [{id: 'sh-a', userId: 'admin', start: '2026-12-17T18:00', end: '2026-12-18T06:00', status: 'confirmed'}];
+    alerts.syncAlerts(s3, at);
+    assert.ok(s3.notifications.some(n => n.kind === 'shift-uncovered' && n.shiftKind === 'night'));
+    // Push de prueba: exige suscripción propia y limita a 1 por minuto.
+    assert.throws(() => apply(s, delegate, {type: 'push.test'}), /no tiene avisos activados/);
+    const keys = {p256dh: 'BExampleP256dhKey_0123456789-abcdefghijklmnopqrstuv', auth: 'authSecret_0123456789'};
+    apply(s, delegate, {type: 'push.subscribe', subscription: {endpoint: 'https://push.example.com/test', keys}});
+    apply(s, delegate, {type: 'push.test'});
+    assert.ok(s.notifications.some(n => n.kind === 'push-test' && n.target === 'del'));
+    assert.throws(() => apply(s, delegate, {type: 'push.test'}), /Espera un minuto/);
+    assert.deepEqual(alerts.pushTargetsForNotification(s, s.notifications.find(n => n.kind === 'push-test')).map(p => p.userId), ['del']);
+  }
+
   // --- Cifras mensuales ---
   {
     const members = [
