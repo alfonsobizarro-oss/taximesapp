@@ -2,6 +2,7 @@ import {createClient} from 'npm:@supabase/supabase-js@2.116.0';
 import {seed,visible,isAdmin, type Item} from './model.ts';
 import {isReservationUser} from './reservations.ts';
 import {apply} from './actions.ts';
+import {sendPushForNewNotifications} from './push.ts';
 
 const backend=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false,autoRefreshToken:false}});
 const json=(value:Record<string,unknown>,status=200)=>Response.json({...value,capabilities:{coordinationV1:true,reservationsV1:true,reservationChangesV1:true},serverTime:new Date().toISOString()},{status,headers:{'Cache-Control':'private, no-store'}});
@@ -55,10 +56,19 @@ Deno.serve(async(req:Request)=>{
         }
         action.files=verified;
       }
+      const beforeNotificationIds=new Set((s.notifications||[]).map((n:Item)=>n.id));
       const events=apply(s,user,action)||[];
       if(JSON.stringify(s).length>1800000)return json({error:'Se ha alcanzado el límite de capacidad de la aplicación. Contacta con administración.'},413);
       const {data:version,error}=await backend.rpc('tx_commit_reservations',{expected_version:r.version,next_state:s,new_events:events});
       if(error)throw error;
+      // Push tras el commit: nunca bloquea la acción si el envío falla.
+      try{
+        const gone=await sendPushForNewNotifications(s,beforeNotificationIds);
+        if(gone.length){
+          s.pushSubscriptions=(s.pushSubscriptions||[]).filter((x:Item)=>!gone.includes(x.endpoint));
+          await backend.rpc('tx_commit_reservations',{expected_version:version,next_state:s,new_events:[]});
+        }
+      }catch(pushError){console.error('Push dispatch failed',(pushError as Error)?.message||'unknown')}
       return json({user,state:user.status==='active'?visible(s,user):null,version});
     }
     if(user.status!=='active'||!['root','admin','delegate','reservation'].includes(user.role))return json({error:'Acceso no autorizado.'},403);
