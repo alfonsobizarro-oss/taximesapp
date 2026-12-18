@@ -1,0 +1,84 @@
+"use client";
+import {useEffect,useRef,useState} from 'react';
+import {Mic,Paperclip,RadioTower,Send,Users} from 'lucide-react';
+import type {Item,State} from '@/lib/model';
+import {AttachmentList} from './improvements';
+
+export default function Centrals({state,user,lang,busy,act,uploadFile}:{state:State,user:Item,lang:string,busy:boolean,act:(action:Item,close?:boolean)=>Promise<boolean>,uploadFile:(file:File)=>Promise<Item|null>}){
+  const t=(es:string,ca:string)=>lang==='ca'?ca:es;
+  const centrals=(state as any).centrals||[];
+  const isCentral=user.role==='central';
+  const [selected,setSelected]=useState<string>(isCentral?user.centralId:'');
+  const [text,setText]=useState('');
+  const [recording,setRecording]=useState(false);
+  const [error,setError]=useState('');
+  const recorder=useRef<MediaRecorder|null>(null);
+  const ptt=useRef<{started:number,cancelled:boolean,channel:string}|null>(null);
+  const fileRef=useRef<HTMLInputElement>(null);
+  const endRef=useRef<HTMLDivElement>(null);
+  useEffect(()=>{if(!centrals.some((c:Item)=>c.id===selected))setSelected(centrals[0]?.id||'')},[centrals,selected]);
+  const central=centrals.find((c:Item)=>c.id===selected);
+  const channel=central?'central:'+central.id:'';
+  const messages=state.messages.filter(m=>m.channel===channel);
+  const delegates=state.users.filter(u=>u.role==='delegate'&&u.available);
+  useEffect(()=>{endRef.current?.scrollIntoView({block:'nearest'})},[messages.length,channel]);
+  const fmt=(d:string)=>new Date(d).toLocaleString(lang==='ca'?'ca-ES':'es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Madrid'});
+
+  async function sendFile(file:File,targetChannel:string){
+    const uploaded=await uploadFile(file);
+    if(uploaded)await act({type:'chat.send',channel:targetChannel,text:'',files:[uploaded]},false);
+  }
+  async function startPtt(){
+    if(recording||busy||!channel)return;
+    try{
+      const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      const rec=new MediaRecorder(stream);recorder.current=rec;
+      const chunks:BlobPart[]=[];ptt.current={started:Date.now(),cancelled:false,channel};
+      rec.ondataavailable=e=>chunks.push(e.data);
+      rec.onstop=()=>{
+        stream.getTracks().forEach(track=>track.stop());setRecording(false);
+        const info=ptt.current;ptt.current=null;
+        if(!info||info.cancelled||Date.now()-info.started<500)return;
+        const ext=rec.mimeType.includes('mp4')?'m4a':rec.mimeType.includes('ogg')?'ogg':'webm';
+        void sendFile(new File(chunks,'nota-de-voz.'+ext,{type:rec.mimeType||'audio/webm'}),info.channel);
+      };
+      rec.start();setRecording(true);setError('');
+    }catch{setError(t('No se ha podido acceder al micrófono. Comprueba el permiso del navegador.','No s’ha pogut accedir al micròfon. Comprova el permís del navegador.'))}
+  }
+  function stopPtt(cancelled=false){
+    if(!recording)return;
+    if(ptt.current)ptt.current.cancelled=cancelled;
+    recorder.current?.stop();
+  }
+
+  return <><div className="page-heading"><div><p className="eyebrow">{t('COMUNICACIÓN DIRECTA','COMUNICACIÓ DIRECTA')}</p><h1>{t('Comunicación con la central','Comunicació amb la central')}</h1><p>{isCentral?t('Solo ves a los delegados disponibles y hablas con ellos desde aquí.','Només veus els delegats disponibles i hi parles des d’aquí.'):t('Solo aparecen las centrales disponibles.','Només apareixen les centrals disponibles.')}</p></div>
+  {isCentral&&central&&<button type="button" className={central.available===false?'primary':'secondary'} disabled={busy} onClick={()=>act({type:'central.availability',available:central.available===false},false)}>{central.available===false?t('🟢 Ponerme disponible','🟢 Posa’m disponible'):t('⚪ Ponerme no disponible','⚪ Posa’m no disponible')}</button>}</div>
+  {isCentral&&<section className="panel padded centrals-delegates"><h2><Users size={20}/> {t('Delegados disponibles','Delegats disponibles')}</h2>
+    {delegates.length?<ul>{delegates.map(d=><li key={d.id}><span className="available-dot" aria-label={t('Disponible','Disponible')}/><strong>{[d.fleet,d.name].filter(Boolean).join(' · ')}</strong><small>{t('Disponible','Disponible')}</small></li>)}</ul>:<p>{t('Ahora mismo no hay ningún delegado disponible.','Ara mateix no hi ha cap delegat disponible.')}</p>}
+  </section>}
+  <div className="chat-layout panel centrals-layout"><aside className="channels">
+    <div className="nav-caption">{t('CENTRALES DISPONIBLES','CENTRALS DISPONIBLES')}</div>
+    {centrals.map((c:Item)=><button key={c.id} className={selected===c.id?'selected':''} onClick={()=>setSelected(c.id)}><span className="channel-icon"><RadioTower size={20}/></span><span><strong>{c.available!==false&&c.status==='active'?'🟢 ':''}{c.name}</strong><small>{c.status!=='active'?t('Desactivada','Desactivada'):c.available===false?t('No disponible','No disponible'):t('Disponible · Hablar con delegados','Disponible · Parlar amb delegats')}</small></span></button>)}
+    {!centrals.length&&<div className="empty"><RadioTower/><p>{t('No hay ninguna central disponible ahora.','No hi ha cap central disponible ara.')}</p></div>}
+  </aside>
+  <section className="chat-main"><header><strong>{central?central.name:t('Sin central disponible','Sense central disponible')}</strong><small>{central?t('Canal entre esta central y todos los delegados disponibles','Canal entre aquesta central i tots els delegats disponibles'):''}</small></header>
+    <div className="messages">{messages.map(m=><div key={m.id} className={'message '+(m.author===user.id?'own':'')}><strong>{m.authorName}</strong><p>{m.text}</p><AttachmentList files={m.files} lang={lang}/><small>{fmt(m.created)}</small></div>)}
+    {central&&!messages.length&&<div className="empty"><RadioTower/><p>{t('Inicia la comunicación.','Inicia la comunicació.')}</p></div>}<div ref={endRef}/></div>
+    {central&&<div className="composer centrals-composer">{error&&<p className="error">{error}</p>}
+      <form onSubmit={async e=>{e.preventDefault();if(text.trim()&&await act({type:'chat.send',channel,text},false))setText('')}}>
+        <button type="button" title={t('Adjuntar','Adjunta')} disabled={busy} onClick={()=>fileRef.current?.click()}><Paperclip size={21}/></button>
+        <input placeholder={t('Escribe un mensaje…','Escriu un missatge…')} value={text} onChange={e=>setText(e.target.value)}/>
+        <button className="send" disabled={busy||!text.trim()} aria-label={t('Enviar','Envia')}><Send size={19}/></button>
+      </form>
+      <button type="button" className={'ptt-button '+(recording?'recording':'')} disabled={busy&&!recording} aria-pressed={recording}
+        onPointerDown={e=>{e.preventDefault();e.currentTarget.setPointerCapture?.(e.pointerId);void startPtt()}}
+        onPointerUp={e=>{e.preventDefault();stopPtt(false)}}
+        onPointerCancel={()=>stopPtt(true)} onContextMenu={e=>e.preventDefault()}
+        onKeyDown={e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();void startPtt()}}}
+        onKeyUp={e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();stopPtt(false)}}}>
+        <Mic size={28}/><span>{recording?t('🔴 Hablando… suelta para enviar','🔴 Parlant… deixa anar per enviar'):t('Mantén pulsado para hablar','Mantén premut per parlar')}</span>
+      </button>
+      <input ref={fileRef} type="file" hidden accept="image/*,.pdf,.docx,.xlsx,.txt,audio/*" onChange={e=>{const f=e.target.files?.[0];if(f&&channel)void sendFile(f,channel);e.target.value=''}}/>
+    </div>}
+  </section></div></>;
+}

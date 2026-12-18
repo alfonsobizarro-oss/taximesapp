@@ -71,7 +71,7 @@ Deno.serve(async(req:Request)=>{
       }catch(pushError){console.error('Push dispatch failed',(pushError as Error)?.message||'unknown')}
       return json({user,state:user.status==='active'?visible(s,user):null,version});
     }
-    if(user.status!=='active'||!['root','admin','delegate','reservation'].includes(user.role))return json({error:'Acceso no autorizado.'},403);
+    if(user.status!=='active'||!['root','admin','delegate','reservation','central'].includes(user.role))return json({error:'Acceso no autorizado.'},403);
     if(isReservationUser(user))return json({error:'Tu acceso está limitado a reservas.'},403);
     if(path==='reservation-history'&&req.method==='GET'){
       if(!isAdmin(user))return json({error:'Solo Central puede consultar el histórico.'},403);
@@ -109,7 +109,7 @@ Deno.serve(async(req:Request)=>{
       if(!/^[0-9a-f-]{36}$/.test(id))return json({error:'Archivo no encontrado.'},404);
       const {data:f,error}=await backend.from('tx_files').select('*').eq('id',id).maybeSingle();
       if(error||!f)return json({error:'Archivo no encontrado.'},404);
-      const shared=s.documents.some((d:Item)=>has(d.files,id))||s.incidents.some((i:Item)=>has(i.files,id)||i.comments.some((c:Item)=>has(c.files,id)))||s.messages.some((m:Item)=>(m.channel==='general'||m.channel===user.id||isAdmin(user))&&has(m.files,id));
+      const shared=user.role!=='central'&&(s.documents.some((d:Item)=>has(d.files,id))||s.incidents.some((i:Item)=>has(i.files,id)||i.comments.some((c:Item)=>has(c.files,id))))||s.messages.some((m:Item)=>has(m.files,id)&&(isAdmin(user)||(user.role==='central'?m.channel==='central:'+user.centralId:user.role==='delegate'&&(m.channel==='general'||m.channel===user.id||(typeof m.channel==='string'&&m.channel.startsWith('central:')&&(s.centrals||[]).some((c:Item)=>c.id===m.channel.slice(8)&&c.status==='active'&&c.available!==false))))));
       if(f.owner!==user.id&&!shared)return json({error:'Archivo no autorizado.'},403);
       const {data:blob,error:downloadError}=await backend.storage.from('taximes-private').download(id);
       if(downloadError)throw downloadError;
