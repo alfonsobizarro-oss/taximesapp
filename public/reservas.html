@@ -50,11 +50,11 @@ footer{padding:28px 18px;color:#6b6480;text-align:center}
 <p class="muted">Si Taximés no puede realizar el servicio, se rechaza y se devuelve el pago.</p>
 <div id="statusBox"></div></aside>
 </main>
-<section class="wrap" style="padding:0 18px 30px"><div class="card">
-<h2>Panel Taximés</h2><p class="muted">Solo administradores. Entra con el mismo correo y contraseña de Staff Taximés.</p>
-<div id="loginBox"><div class="row"><div><label>Correo</label><input id="adminEmail" type="email"></div>
-<div><label>Contraseña</label><input id="adminPass" type="password"></div></div>
-<button id="loginBtn" class="secondary">Entrar al panel</button></div>
+<section class="wrap" id="panel" style="padding:0 18px 30px"><div class="card">
+<h2>Panel Taximés</h2><p class="muted">Solo administradores. Si ya has entrado en Staff Taximés en este móvil, el panel se abre solo. Si no, entra con el mismo correo y contraseña de Staff Taximés y pulsa «Entrar al panel».</p>
+<div id="loginBox"><div class="row"><div><label>Correo</label><input id="adminEmail" type="email" autocomplete="username" autocapitalize="none" placeholder="tu correo de Staff"></div>
+<div><label>Contraseña</label><input id="adminPass" type="password" autocomplete="current-password"></div></div>
+<button id="loginBtn" class="secondary">Entrar al panel</button><p id="loginMsg" style="color:#c00;font-weight:600"></p><p><a href="#" id="forgotBtn">He olvidado mi contraseña</a></p></div>
 <div id="adminBox" class="hidden"><div class="adminbar">
 <button data-filter="pending_authorization">Pendientes de autorizar</button>
 <button data-filter="pending_payment" class="secondary">Pendientes de pago</button>
@@ -62,6 +62,7 @@ footer{padding:28px 18px;color:#6b6480;text-align:center}
 <button data-filter="" class="secondary">Todas</button></div>
 <div id="adminMsg"></div><div style="overflow:auto"><table><thead><tr><th>Reserva</th><th>Cliente</th><th>Trayecto</th><th>Importe / estado</th><th>Acciones</th></tr></thead><tbody id="rows"></tbody></table></div></div>
 </div></section>
+<p style="text-align:center"><a href="#panel"><b>Panel Taximés · autorizar reservas ↓</b></a></p>
 <footer>Taximés Barcelona · 933 300 300 · Tarifas oficiales AMB</footer>
 <script>
 var BASE="https://nraqlebivwcgsgtveenz.supabase.co/functions/v1/taximes-reservas", ANON="sb_publishable_qUDBVQSSKAte4ZCO090qpw_40hyktA0", SUPA="https://nraqlebivwcgsgtveenz.supabase.co";
@@ -88,15 +89,28 @@ async function checkSaved(){var s=localStorage.getItem('tx_booking');if(!s)retur
 try{var d=await api('/api/status?code='+encodeURIComponent(x.code)+'&token='+encodeURIComponent(x.token));showStatus(d.booking)}catch(e){}}
 checkSaved();setInterval(checkSaved,20000);
 var adminToken=localStorage.getItem('tx_admin_token')||'';
+if(!adminToken){try{var staff=JSON.parse(localStorage.getItem('sb-nraqlebivwcgsgtveenz-auth-token')||'null');if(staff&&staff.access_token)adminToken=staff.access_token;else if(staff&&staff.currentSession&&staff.currentSession.access_token)adminToken=staff.currentSession.access_token}catch(e){}}
 async function adminApi(path,opts){opts=opts||{};opts.headers=Object.assign({'content-type':'application/json',authorization:'Bearer '+adminToken},opts.headers||{});return api(path,opts)}
-$('loginBtn').onclick=async function(){try{var r=await fetch(SUPA+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:ANON,'content-type':'application/json'},body:JSON.stringify({email:$('adminEmail').value,password:$('adminPass').value})});
-var d=await r.json();if(!r.ok)throw new Error('Correo o contraseña incorrectos');adminToken=d.access_token;localStorage.setItem('tx_admin_token',adminToken);loadAdmin('pending_authorization')}catch(e){$('adminMsg').textContent=e.message}};
-async function loadAdmin(filter){try{var d=await adminApi('/api/admin/bookings?status='+encodeURIComponent(filter||''));
+async function doLogin(){var btn=$('loginBtn');btn.disabled=true;$('loginMsg').style.color='#555';$('loginMsg').textContent='Entrando…';
+try{var email=$('adminEmail').value.trim().toLowerCase();if(!email||!$('adminPass').value)throw new Error('Escribe tu correo y tu contraseña de Staff Taximés.');
+var r=await fetch(SUPA+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:ANON,'content-type':'application/json'},body:JSON.stringify({email:email,password:$('adminPass').value})});
+var d=await r.json();if(!r.ok)throw new Error('Correo o contraseña incorrectos. Es el mismo acceso que en Staff Taximés.');
+adminToken=d.access_token;localStorage.setItem('tx_admin_token',adminToken);await loadAdmin('pending_authorization');
+if($('adminBox').classList.contains('hidden'))throw new Error('Has entrado, pero tu cuenta no es administradora de Taximés.');
+$('loginMsg').textContent=''}catch(e){$('loginMsg').style.color='#c00';$('loginMsg').textContent=e.message}btn.disabled=false}
+$('loginBtn').onclick=doLogin;
+$('adminPass').addEventListener('keydown',function(ev){if(ev.key==='Enter')doLogin()});
+$('adminEmail').addEventListener('keydown',function(ev){if(ev.key==='Enter')doLogin()});
+$('forgotBtn').onclick=async function(ev){ev.preventDefault();var email=$('adminEmail').value.trim().toLowerCase();
+if(!email){$('loginMsg').style.color='#c00';$('loginMsg').textContent='Escribe primero tu correo y vuelve a pulsar «He olvidado mi contraseña».';return}
+try{await fetch(SUPA+'/auth/v1/recover',{method:'POST',headers:{apikey:ANON,'content-type':'application/json'},body:JSON.stringify({email:email})});
+$('loginMsg').style.color='#067a2e';$('loginMsg').textContent='Te hemos enviado un correo para cambiar la contraseña. Revisa también spam.'}catch(e){$('loginMsg').style.color='#c00';$('loginMsg').textContent='No se pudo enviar. Inténtalo otra vez.'}};
+async function loadAdmin(filter,quiet){try{var d=await adminApi('/api/admin/bookings?status='+encodeURIComponent(filter||''));
 $('loginBox').classList.add('hidden');$('adminBox').classList.remove('hidden');
 $('adminMsg').innerHTML='<p><b>'+d.counts.pending_authorization+'</b> pendientes de autorizar · Stripe: '+(d.stripe_configured?'conectado':'sin conectar')+' · Webhook: '+(d.webhook_configured?'conectado':'sin conectar')+'</p>';
-$('rows').innerHTML=d.bookings.map(function(b){return '<tr><td><b>'+b.code+'</b><br>'+new Date(b.pickup_at).toLocaleString('es-ES')+'</td><td>'+b.customer_name+'<br>'+b.customer_phone+'<br>'+b.customer_email+'</td><td>'+b.origin_zone+' → '+b.destination_zone+'<br>'+b.passengers+' pax · '+b.vehicle_type+'<br>'+(b.notes||'')+'</td><td><b>'+eur(b.amount_cents)+'</b><br>'+statusText(b.status)+'</td><td>'+(b.status==='pending_authorization'?'<button class="ok" onclick="act(\''+b.id+'\',\'authorize\')">Autorizar</button><button class="danger" onclick="act(\''+b.id+'\',\'reject\')">Rechazar</button>':'')+(b.status==='pending_payment'?'<button class="secondary" onclick="act(\''+b.id+'\',\'mark_paid_manual\')">Marcar pagada manual</button>':'')+'</td></tr>'}).join('')||'<tr><td colspan="5">Sin reservas</td></tr>'}catch(e){$('adminMsg').textContent=e.message}}
+$('rows').innerHTML=d.bookings.map(function(b){return '<tr><td><b>'+b.code+'</b><br>'+new Date(b.pickup_at).toLocaleString('es-ES')+'</td><td>'+b.customer_name+'<br>'+b.customer_phone+'<br>'+b.customer_email+'</td><td>'+b.origin_zone+' → '+b.destination_zone+'<br>'+b.passengers+' pax · '+b.vehicle_type+'<br>'+(b.notes||'')+'</td><td><b>'+eur(b.amount_cents)+'</b><br>'+statusText(b.status)+'</td><td>'+(b.status==='pending_authorization'?'<button class="ok" onclick="act(\''+b.id+'\',\'authorize\')">Autorizar</button><button class="danger" onclick="act(\''+b.id+'\',\'reject\')">Rechazar</button>':'')+(b.status==='pending_payment'?'<button class="secondary" onclick="act(\''+b.id+'\',\'mark_paid_manual\')">Marcar pagada manual</button>':'')+'</td></tr>'}).join('')||'<tr><td colspan="5">Sin reservas</td></tr>'}catch(e){localStorage.removeItem('tx_admin_token');adminToken='';$('loginBox').classList.remove('hidden');$('adminBox').classList.add('hidden');$('loginMsg').style.color='#c00';$('loginMsg').textContent=quiet?'':e.message}}
 window.act=async function(id,action){var note='';if(action==='reject')note=prompt('Motivo del rechazo')||'';
 try{await adminApi('/api/admin/action',{method:'POST',body:JSON.stringify({id:id,action:action,note:note})});loadAdmin('')}catch(e){alert(e.message)}};
 document.querySelectorAll('[data-filter]').forEach(function(b){b.onclick=function(){loadAdmin(b.dataset.filter)}});
-if(adminToken)loadAdmin('pending_authorization');
+if(adminToken)loadAdmin('pending_authorization',true);
 </script></body></html>
