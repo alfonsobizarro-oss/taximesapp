@@ -8,10 +8,11 @@ const text=(x:any,max=5000)=>{if(typeof x!=='string'||!x.trim()||x.length>max)th
 const id=()=>crypto.randomUUID();
 export function apply(s:State,u:Item,a:Item){const now=new Date().toISOString();const admin=()=>{if(!isAdmin(u))throw Error('Esta acción corresponde a administración.')};const find=(list:Item[],key:string)=>{const v=list.find(x=>x.id===key);if(!v)throw Error('No se ha encontrado el registro.');return v};const notify=(title:string,target='all',section='incidents',extra:Item={})=>s.notifications.unshift({id:id(),title,target,section,created:now,readBy:[],...extra});
 const files=(f:any)=>{if(f==null)return[];if(!Array.isArray(f)||f.length>5)throw Error('Máximo 5 archivos por registro.');return f.map((file:any)=>{if(!file||typeof file.id!=='string'||!file.id.trim()||file.id.length>128)throw Error('Archivo no válido.');const type=typeof file.type==='string'?file.type.slice(0,100):'';const kind=type.startsWith('image/')?'foto':type.startsWith('audio/')?'audio':'archivo';return {id:file.id,...(typeof file.name==='string'?{name:file.name.slice(0,255)}:{}),...(type?{type,kind}:{}),...(Number.isFinite(file.size)&&file.size>=0?{size:file.size}:{})}})};
-if(a.type==='register'){if(u.status==='active')throw Error('Tu acceso ya está aprobado.');if(u.status==='blocked')throw Error('Tu acceso está desactivado.');u.name=text(a.name,100);u.phone=String(a.phone||'').slice(0,30);u.status='pending';u.role='pending';delete u.reservationTypes;delete u.memberId;if(!s.users.some(x=>x.id===u.id))s.users.push(u);notify('Nueva solicitud de acceso: '+u.name,'admins','users');return}
+if(a.type==='register'){if(u.status==='active')throw Error('Tu acceso ya está aprobado.');if(u.status==='blocked')throw Error('Tu acceso está desactivado.');u.name=text(a.name,100);u.phone=String(a.phone||'').slice(0,30);u.status='pending';u.role='pending';delete u.reservationTypes;delete u.memberId;delete u.centralId;delete u.centralName;if(!s.users.some(x=>x.id===u.id))s.users.push(u);notify('Nueva solicitud de acceso: '+u.name,'admins','users');return}
 if(u.status!=='active')throw Error('Tu acceso está pendiente de aprobación.');
+if(!['root','admin','delegate','reservation','central'].includes(u.role))throw Error('Perfil pendiente de asignación.');
+if(u.role==='central'&&!['chat.send','central.availability','notification.read','push.subscribe','push.unsubscribe','push.test'].includes(a.type))throw Error('Tu acceso está limitado a Comunicación con la central.');
 const reservations=applyReservations(s,u,a);if(reservations!==null)return reservations;
-if(!['root','admin','delegate','reservation'].includes(u.role))throw Error('Perfil pendiente de asignación.');
 if(isReservationUser(u)&&!['notification.read','location.share','location.update','push.subscribe','push.unsubscribe','push.test'].includes(a.type))throw Error('Tu acceso está limitado a reservas.');
 const coordination=applyCoordination(s,u,a);if(coordination!==null)return coordination;
 switch(a.type){
@@ -69,7 +70,27 @@ for(const m of s.members)if(!seen.has(m.fleet)){compactHistory(m);if(m.status!==
 notify('Listado de flota actualizado','all','members');break}
 case 'coverage.send':{admin();const result=coverage(coveringShifts(s),a.week);if(!result.gaps.length)throw Error('El cuadrante está completo.');s.coverageRequests.unshift({id:id(),week:a.week,created:now,responses:[]});notify('Quedan turnos por cubrir · semana '+a.week,'all','schedule');break}
 case 'coverage.reply':{const v=find(s.coverageRequests,a.id);v.responses=v.responses.filter((r:Item)=>r.userId!==u.id);v.responses.push({userId:u.id,name:u.name,text:text(a.text,1000),created:now});notify('Respuesta de cobertura: '+u.name,'admins','schedule');break}
-case 'chat.send': {const channel=a.channel||'general';if(channel!=='general'&&channel!==u.id&&!isAdmin(u))throw Error('Conversación privada.');if(channel!=='general'&&!s.users.some(x=>x.id===channel))throw Error('Destinatario no válido.');if(!a.text?.trim()&&!a.files?.length)throw Error('Escribe un mensaje o adjunta un archivo.');s.messages.push({id:id(),channel,author:u.id,authorName:u.name,text:String(a.text||'').trim().slice(0,5000),created:now,files:files(a.files)});if(channel==='general')notify('Mensaje en el chat general','all','chat');else{notify('Nuevo mensaje privado',isAdmin(u)?channel:'admins','chat')}break}
+case 'chat.send': {const channel=a.channel||'general';if(!a.text?.trim()&&!a.files?.length)throw Error('Escribe un mensaje o adjunta un archivo.');
+if(typeof channel==='string'&&channel.startsWith('central:')){
+const centralId=channel.slice(8);const central=(s.centrals||[]).find(c=>c.id===centralId);
+if(!central||central.status!=='active')throw Error('Esta central no está autorizada o está desactivada.');
+if(u.role!=='central'&&central.available===false)throw Error('Esta central no está disponible ahora.');
+if(u.role==='central'&&u.centralId!==centralId)throw Error('Solo puedes hablar en el canal de tu central.');
+if(!['root','admin','delegate','central'].includes(u.role))throw Error('Sin acceso a Comunicación con la central.');
+s.messages.push({id:id(),channel,centralId,author:u.id,authorName:u.role==='central'?central.name+' · '+u.name:u.name,authorRole:u.role,text:String(a.text||'').trim().slice(0,5000),created:now,files:files(a.files)});
+const voice=(a.files||[]).some((f:Item)=>String(f.type||'').startsWith('audio/'));if(u.role==='central')notify((voice?'🎙️ Nota de voz de ':'Mensaje de ')+central.name+' para los delegados','delegates','centrals');else notify((voice?'🎙️ Nota de voz de delegados para ':'Mensaje de delegados para ')+central.name,channel,'centrals');
+break}
+if(u.role==='central')throw Error('Solo puedes hablar en el canal de tu central.');
+if(channel!=='general'&&channel!==u.id&&!isAdmin(u))throw Error('Conversación privada.');if(channel!=='general'&&!s.users.some(x=>x.id===channel))throw Error('Destinatario no válido.');
+s.messages.push({id:id(),channel,author:u.id,authorName:u.name,text:String(a.text||'').trim().slice(0,5000),created:now,files:files(a.files)});if(channel==='general')notify('Mensaje en el chat general','all','chat');else{notify('Nuevo mensaje privado',isAdmin(u)?channel:'admins','chat')}break}
+case 'central.availability': {if(u.role!=='central')throw Error('Solo una central puede cambiar su disponibilidad.');const central=(s.centrals||[]).find(c=>c.id===u.centralId&&c.status==='active');if(!central)throw Error('Tu central no está autorizada.');if(typeof a.available!=='boolean')throw Error('Indica si la central está disponible.');central.available=a.available;central.updated=now;central.updatedBy=u.id;notify(central.name+(a.available?' está disponible':' ya no está disponible'),'delegates','centrals');break}
+case 'central.save': {admin();s.centrals||=[];const name=text(a.name,100);if(!['active','blocked'].includes(a.status))throw Error('Estado de central no válido.');
+if(s.centrals.some(c=>c.id!==a.id&&c.name.trim().toLowerCase()===name.toLowerCase()))throw Error('Ya existe una central con ese nombre.');
+let central=a.id?find(s.centrals,a.id):null;
+if(central){central.name=name;central.status=a.status;if(typeof a.available==='boolean')central.available=a.available;central.updated=now;central.updatedBy=u.id}
+else{central={id:id(),name,status:a.status,available:a.available!==false,created:now,createdBy:u.id,updated:now};s.centrals.push(central)}
+for(const x of s.users)if(x.role==='central'&&x.centralId===central.id)x.centralName=name;
+notify('Central '+(a.status==='active'?'autorizada':'desactivada')+': '+name,'delegates','centrals');break}
 case 'document.save': {admin();const title=text(a.title,160);let v=a.id?find(s.documents,a.id):null;const data={title,body:String(a.body||'').slice(0,20000),required:!!a.required,files:files(a.files),author:u.id,created:now,reads:[],version:v?v.version+1:1};if(!data.body.trim()&&!data.files.length)throw Error('Añade texto o un documento.');if(v)Object.assign(v,data);else s.documents.unshift({id:id(),...data});notify('Documento publicado: '+title,'admins','documents');break}
 case 'document.read':{admin();const v=find(s.documents,a.id);if(!v.reads.some((r:Item)=>r.userId===u.id))v.reads.push({userId:u.id,name:u.name,created:now,version:v.version});break}
 case 'poll.create': {admin();const options=Array.isArray(a.options)?a.options.map((x:any)=>text(x,150)):[];if(options.length<2||options.length>8||new Set(options).size!==options.length)throw Error('Introduce entre 2 y 8 opciones distintas.');if(!a.closes||Date.parse(a.closes)<=Date.now())throw Error('Selecciona una fecha futura.');s.polls.unshift({id:id(),title:text(a.title,160),options,anonymous:!!a.anonymous,closes:a.closes,votes:[],created:now});notify('Nueva encuesta: '+a.title,'admins','polls');break}
@@ -97,14 +118,17 @@ case 'user.update': {
 admin();const v=find(s.users,a.id);
 if(v.role==='root'||v.id===u.id)throw Error('No puedes modificar el superadministrador ni tu propio acceso.');
 if((v.role==='admin'||a.role==='admin')&&u.role!=='root')throw Error('Solo el superadministrador puede gestionar administradores.');
-if(!['admin','delegate','reservation','pending'].includes(a.role)||!['active','blocked','pending'].includes(a.status)||(a.role==='pending'&&a.status==='active'))throw Error('Selecciona un perfil antes de aprobar el acceso.');
-let linked:Item|undefined;
-const fleetNumber=String(a.fleetNumber??'').trim();
+if(!['admin','delegate','reservation','central','pending'].includes(a.role)||!['active','blocked','pending'].includes(a.status)||(a.role==='pending'&&a.status==='active'))throw Error('Selecciona un perfil antes de aprobar el acceso.');
+let linked:Item|undefined;let central:Item|undefined;
+if(a.role==='central'){central=(s.centrals||[]).find(c=>c.id===a.centralId);if(!central)throw Error('Selecciona la central a la que pertenece esta cuenta.');if(a.status==='active'&&central.status!=='active')throw Error('Esa central está desactivada: actívala antes de autorizar la cuenta.')}
+const fleetNumber=a.role==='central'?'':String(a.fleetNumber??'').trim();
 if(fleetNumber){linked=s.members.find(m=>String(m.fleet)===fleetNumber);if(!linked)throw Error('No existe ningún asociado con el número '+fleetNumber+'. Revisa el número de flota.');if(linked.status!=='active'&&(v.memberId!==linked.id||(a.status==='active'&&v.status!=='active')))throw Error('Ese asociado está de baja (flota '+fleetNumber+'): solo se puede consultar en Asociados, no se puede dar de alta con ese número.');}
 if(a.role==='reservation'){const events=applyReservations(s,u,{...a,type:'reservation.authorize',userId:v.id,memberId:linked?linked.id:a.memberId});if(linked){v.fleet=linked.fleet;if(linked.name)v.name=linked.name;const phone=linked.phone||linked.drivers?.[0]?.phone;if(phone)v.phone=phone;if(linked.email)v.email=linked.email}return events}
 v.role=a.role;v.status=a.status;delete v.reservationTypes;
+if(central){v.centralId=central.id;v.centralName=central.name;delete v.memberId;delete v.fleet}
+else{delete v.centralId;delete v.centralName;
 if(linked){v.memberId=linked.id;v.fleet=linked.fleet;if(linked.name)v.name=linked.name;const phone=linked.phone||linked.drivers?.[0]?.phone;if(phone)v.phone=phone;if(linked.email)v.email=linked.email}
-else{delete v.memberId;delete v.fleet}
+else{delete v.memberId;delete v.fleet}}
 notify('Tu acceso ha sido actualizado',v.id,'home');break
 }
 case 'demo.purge': {
@@ -178,7 +202,7 @@ if(!(s.pushSubscriptions||[]).some(x=>x.userId===u.id))throw Error('Este móvil 
 const last=(s.notifications||[]).find(n=>n.kind==='push-test'&&n.target===u.id);
 if(last&&Date.parse(now)-Date.parse(last.created)<60000)throw Error('Espera un minuto antes de enviar otro aviso de prueba.');
 notify('Aviso de prueba de Staff Taximés · Si lo ves con la app cerrada, los avisos funcionan.',u.id,'home',{kind:'push-test'});break}
-case 'notification.read': {for(const n of s.notifications)if((!isReservationUser(u)||(n.section==='reservations'&&n.target===u.id))&&(n.target==='all'||n.target===u.id||n.target==='admins'&&isAdmin(u))){if(!n.readBy.includes(u.id))n.readBy.push(u.id)}break}
+case 'notification.read': {for(const n of s.notifications)if((!isReservationUser(u)||(n.section==='reservations'&&n.target===u.id))&&(u.role!=='central'||(n.section==='centrals'&&(n.target===u.id||n.target==='central:'+u.centralId)))&&(n.target==='all'&&u.role!=='central'||n.target===u.id||n.target==='delegates'&&['root','admin','delegate'].includes(u.role)||n.target==='central:'+u.centralId||n.target==='admins'&&isAdmin(u))){if(!n.readBy.includes(u.id))n.readBy.push(u.id)}break}
 default:throw Error('Acción desconocida.')}
 s.audit.unshift({id:id(),type:a.type,author:u.name,created:now,record:a.id||''});s.audit=s.audit.slice(0,3000);s.notifications=s.notifications.slice(0,2000);
 }

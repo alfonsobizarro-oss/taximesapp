@@ -7,7 +7,7 @@ create table public.tx_workspace (
   categories jsonb not null default '[]'
 );
 create table public.tx_records (
-  kind text not null check(kind in ('users','members','incidents','shifts','messages','documents','polls','notifications','audit','coverageRequests','locations','handovers','pushSubscriptions')),
+  kind text not null check(kind in ('users','members','incidents','shifts','messages','documents','polls','notifications','audit','coverageRequests','locations','handovers','pushSubscriptions','centrals')),
   id text not null,
   position integer not null,
   body jsonb not null check(jsonb_typeof(body)='object' and body->>'id'=id),
@@ -33,7 +33,7 @@ create function public.tx_load() returns jsonb language sql stable security invo
   select jsonb_build_object('version', w.version, 'initialized',w.initialized,'owner_email',w.owner_email,'state',
     jsonb_build_object('categories',w.categories) ||
     (select jsonb_object_agg(k,coalesce((select jsonb_agg(r.body order by r.position) from public.tx_records r where r.kind=k),'[]'::jsonb))
-      from unnest(array['users','members','incidents','shifts','messages','documents','polls','notifications','audit','coverageRequests','locations','handovers','pushSubscriptions']) as k))
+      from unnest(array['users','members','incidents','shifts','messages','documents','polls','notifications','audit','coverageRequests','locations','handovers','pushSubscriptions','centrals']) as k))
   from public.tx_workspace w where w.id=true;
 $$;
 create function public.tx_commit(expected_version bigint, next_state jsonb) returns bigint
@@ -42,7 +42,7 @@ declare current_version bigint; collection text; next_version bigint;
 begin
   select version into current_version from public.tx_workspace where id=true for update;
   if current_version <> expected_version then raise exception 'TX_CONFLICT'; end if;
-  foreach collection in array array['users','members','incidents','shifts','messages','documents','polls','notifications','audit','coverageRequests','locations','handovers','pushSubscriptions'] loop
+  foreach collection in array array['users','members','incidents','shifts','messages','documents','polls','notifications','audit','coverageRequests','locations','handovers','pushSubscriptions','centrals'] loop
     if jsonb_typeof(coalesce(next_state->collection,'[]'::jsonb)) is distinct from 'array' then raise exception 'TX_INVALID_STATE'; end if;
     delete from public.tx_records r where kind=collection and not exists(select 1 from jsonb_array_elements(coalesce(next_state->collection,'[]'::jsonb)) e where e->>'id'=r.id);
     insert into public.tx_records(kind,id,position,body)

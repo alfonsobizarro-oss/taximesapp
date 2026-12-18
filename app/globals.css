@@ -583,3 +583,8 @@ html[data-theme="dark"] .auth-page .welcome-card{background:#14101d;color:#f5edf
 .quick-incident{margin-bottom:16px}.quick-incident-row{display:flex;gap:10px;flex-wrap:wrap}.quick-incident-row .search{flex:1 1 220px}.quick-incident-row button{min-height:52px}
 .quick-incident-video{width:100%;max-height:320px;object-fit:cover;border-radius:12px;margin-top:12px;background:#000}
 .quick-incident-results{display:grid;gap:8px;margin-top:12px}
+
+/* Comunicación con la central + push-to-talk */
+.centrals-delegates{margin-bottom:18px}.centrals-delegates h2{display:flex;align-items:center;gap:9px}.centrals-delegates ul{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}.centrals-delegates li{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid #bfe8cf;background:#effaf2;border-radius:9px}.centrals-delegates li small{margin-left:auto;color:#1d7a43;font-weight:700}.available-dot{width:13px;height:13px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 4px #22c55e33;flex-shrink:0}
+.centrals-composer{display:flex;flex-direction:column;gap:12px}.ptt-button{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:72px;border:0;border-radius:14px;background:linear-gradient(120deg,#bf006e,#8b22b1 55%,#0866e9);color:#fff;font-size:18px;font-weight:800;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.ptt-button.recording{background:#dc2626;animation:ptt-pulse 1s infinite}.ptt-button:disabled{opacity:.55}@keyframes ptt-pulse{50%{box-shadow:0 0 0 8px #dc262633}}
+@media(max-width:767px){.ptt-button{min-height:84px;font-size:19px}}
