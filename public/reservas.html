@@ -1,0 +1,102 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reserva tu taxi en Barcelona | Taximés</title><meta name="description" content="Reserva y paga online tu taxi en Barcelona con Taximés: aeropuerto, Sants, cruceros, taxi adaptado y monovolúmenes 6-8 plazas.">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;color:#17122b;background:#f6f4fb}
+header{background:linear-gradient(120deg,#bf006e,#8b22b1 45%,#0866e9 80%,#007797);color:#fff;padding:22px 18px 34px}
+.wrap{max-width:1080px;margin:auto}.brand{font-size:34px;font-weight:900;letter-spacing:-1px}.brand span{color:#7ff0d4}
+h1{font-size:clamp(34px,6vw,62px);line-height:.98;margin:22px 0 10px;max-width:760px}.sub{font-size:18px;opacity:.94;max-width:720px}
+.grid{display:grid;grid-template-columns:1.35fr .85fr;gap:18px;margin:-18px auto 30px;padding:0 18px}@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:#fff;border-radius:22px;padding:22px;box-shadow:0 18px 45px rgba(35,10,80,.14)}
+label{display:block;font-weight:750;margin:14px 0 6px}input,select,textarea{width:100%;padding:13px;border:1.5px solid #ddd6ef;border-radius:13px;font:inherit;background:#fff}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:560px){.row{grid-template-columns:1fr}}
+button{border:0;border-radius:14px;padding:14px 18px;font:inherit;font-weight:850;cursor:pointer;background:linear-gradient(120deg,#bf006e,#8b22b1,#0866e9);color:#fff;width:100%;margin-top:18px}
+button.secondary{background:#efeafd;color:#3b1470}button.danger{background:#c81e3a}button.ok{background:#07875a}
+.price{font-size:42px;font-weight:950;color:#6d128f}.muted{color:#6b6480}.line{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #eee9f8}
+.badge{display:inline-block;padding:5px 10px;border-radius:999px;background:#efeafd;font-weight:800;font-size:13px}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:8px}.checks label{font-weight:600;margin:4px 0}.checks input{width:auto}
+#msg{white-space:pre-wrap;margin-top:14px;font-weight:700}.hidden{display:none}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:9px;border-bottom:1px solid #eee;text-align:left;vertical-align:top}
+.adminbar{display:flex;gap:10px;flex-wrap:wrap}.adminbar button{width:auto;margin:8px 0}
+footer{padding:28px 18px;color:#6b6480;text-align:center}
+</style></head><body>
+<header><div class="wrap"><div class="brand">taximés<span>+</span></div>
+<h1>Reserva tu taxi en Barcelona y paga online</h1>
+<p class="sub">Aeropuerto, Sants, cruceros, taxi adaptado y monovolúmenes. Pagas con tarjeta y Taximés autoriza tu servicio. Teléfono 933 300 300.</p></div></header>
+<main class="wrap grid">
+<section class="card" id="bookingCard"><h2>Tu reserva</h2>
+<form id="form">
+<div class="row"><div><label>Origen</label><select id="origin_zone" required><option value="centro">Centro de Barcelona</option><option value="eixample">Eixample</option><option value="gracia">Gràcia</option><option value="sants">Estación de Sants</option><option value="puerto">Puerto / cruceros (Moll Adossat)</option><option value="fira">Fira Gran Via</option><option value="aeropuerto_t1">Aeropuerto T1</option><option value="aeropuerto_t2">Aeropuerto T2</option><option value="hospitalet">L&#39;Hospitalet</option><option value="badalona">Badalona</option><option value="santcugat">Sant Cugat</option><option value="otra">Otra zona metropolitana</option></select></div>
+<div><label>Destino</label><select id="destination_zone" required><option value="centro">Centro de Barcelona</option><option value="eixample">Eixample</option><option value="gracia">Gràcia</option><option value="sants">Estación de Sants</option><option value="puerto">Puerto / cruceros (Moll Adossat)</option><option value="fira">Fira Gran Via</option><option value="aeropuerto_t1">Aeropuerto T1</option><option value="aeropuerto_t2">Aeropuerto T2</option><option value="hospitalet">L&#39;Hospitalet</option><option value="badalona">Badalona</option><option value="santcugat">Sant Cugat</option><option value="otra">Otra zona metropolitana</option></select></div></div>
+<div class="row"><div><label>Dirección / detalle origen</label><input id="origin_detail" placeholder="Calle, terminal, vuelo…"></div>
+<div><label>Dirección / detalle destino</label><input id="destination_detail" placeholder="Calle, hotel, terminal…"></div></div>
+<div class="row"><div><label>Fecha y hora</label><input id="pickup_at" type="datetime-local" required></div>
+<div><label>Pasajeros</label><select id="passengers"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></div></div>
+<label>Vehículo</label><select id="vehicle_type"><option value="standard">Taxi estándar (hasta 4)</option><option value="adapted">Taxi adaptado</option><option value="minivan6">Monovolumen 6 plazas</option><option value="minivan7">Monovolumen 7 plazas</option><option value="minivan8">Monovolumen 8 plazas</option><option value="electric">Taxi eléctrico</option></select>
+<label>Extras</label><div class="checks">
+<label><input type="checkbox" class="extra" value="child_seat"> Silla infantil</label>
+<label><input type="checkbox" class="extra" value="booster"> Alzador</label>
+<label><input type="checkbox" class="extra" value="pet"> Mascota</label>
+<label><input type="checkbox" class="extra" value="name_sign"> Cartel con nombre</label>
+<label><input type="checkbox" class="extra" value="extra_wait"> Espera extra 30 min</label></div>
+<div class="row"><div><label>Nombre</label><input id="customer_name" required autocomplete="name"></div>
+<div><label>Teléfono</label><input id="customer_phone" required autocomplete="tel"></div></div>
+<label>Correo</label><input id="customer_email" type="email" required autocomplete="email">
+<label>Notas</label><textarea id="notes" rows="3" placeholder="Vuelo, equipaje, accesibilidad…"></textarea>
+<button type="submit" id="payBtn">Reservar y pagar</button><div id="msg"></div>
+</form></section>
+<aside class="card"><span class="badge">Precio estimado AMB 2026</span><div class="price" id="price">—</div>
+<div id="breakdown"></div><p class="muted" id="quoteNote"></p>
+<h3>Cómo funciona</h3><p>1. Reservas y pagas online.<br>2. Taximés revisa y autoriza el servicio.<br>3. Te avisamos de la confirmación.</p>
+<p class="muted">Si Taximés no puede realizar el servicio, se rechaza y se devuelve el pago.</p>
+<div id="statusBox"></div></aside>
+</main>
+<section class="wrap" style="padding:0 18px 30px"><div class="card">
+<h2>Panel Taximés</h2><p class="muted">Solo administradores. Entra con el mismo correo y contraseña de Staff Taximés.</p>
+<div id="loginBox"><div class="row"><div><label>Correo</label><input id="adminEmail" type="email"></div>
+<div><label>Contraseña</label><input id="adminPass" type="password"></div></div>
+<button id="loginBtn" class="secondary">Entrar al panel</button></div>
+<div id="adminBox" class="hidden"><div class="adminbar">
+<button data-filter="pending_authorization">Pendientes de autorizar</button>
+<button data-filter="pending_payment" class="secondary">Pendientes de pago</button>
+<button data-filter="authorized" class="secondary">Autorizadas</button>
+<button data-filter="" class="secondary">Todas</button></div>
+<div id="adminMsg"></div><div style="overflow:auto"><table><thead><tr><th>Reserva</th><th>Cliente</th><th>Trayecto</th><th>Importe / estado</th><th>Acciones</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+</div></section>
+<footer>Taximés Barcelona · 933 300 300 · Tarifas oficiales AMB</footer>
+<script>
+var BASE="https://nraqlebivwcgsgtveenz.supabase.co/functions/v1/taximes-reservas", ANON="sb_publishable_qUDBVQSSKAte4ZCO090qpw_40hyktA0", SUPA="https://nraqlebivwcgsgtveenz.supabase.co";
+function $(id){return document.getElementById(id)}
+function eur(c){return (c/100).toFixed(2).replace('.',',')+' €'}
+function payload(){return {origin_zone:$('origin_zone').value,destination_zone:$('destination_zone').value,origin_detail:$('origin_detail').value,destination_detail:$('destination_detail').value,pickup_at:new Date($('pickup_at').value).toISOString(),passengers:parseInt($('passengers').value),vehicle_type:$('vehicle_type').value,extras:[].map.call(document.querySelectorAll('.extra:checked'),function(x){return x.value}),customer_name:$('customer_name').value,customer_email:$('customer_email').value,customer_phone:$('customer_phone').value,notes:$('notes').value}}
+async function api(path,opts){var r=await fetch(BASE+path,opts||{});var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.error||'Error');return d}
+async function quote(){if(!$('pickup_at').value)return;try{var q=await api('/api/quote',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload())});
+$('price').textContent=eur(q.amount_cents);$('quoteNote').textContent=q.note;
+$('breakdown').innerHTML=q.lines.map(function(l){return '<div class="line"><span>'+l.label+'</span><b>'+eur(l.cents)+'</b></div>'}).join('')}catch(e){}}
+['origin_zone','destination_zone','pickup_at','passengers','vehicle_type'].forEach(function(id){$(id).addEventListener('change',quote)});
+document.querySelectorAll('.extra').forEach(function(x){x.addEventListener('change',quote)});
+var dt=new Date(Date.now()+86400000);dt.setMinutes(0);$('pickup_at').value=dt.toISOString().slice(0,16);
+$('destination_zone').value='aeropuerto_t1';quote();
+$('form').addEventListener('submit',async function(ev){ev.preventDefault();$('payBtn').disabled=true;$('msg').textContent='Creando reserva…';
+try{var d=await api('/api/bookings',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload())});
+localStorage.setItem('tx_booking',JSON.stringify({code:d.booking.code,token:d.token}));
+if(d.checkout_url){location.href=d.checkout_url;return}
+$('msg').textContent='Reserva '+d.booking.code+' creada. '+(d.message||'Pendiente de pago.');
+showStatus(d.booking)}catch(e){$('msg').textContent=e.message}$('payBtn').disabled=false});
+function statusText(s){return {pending_payment:'Pendiente de pago',pending_authorization:'Pagada · pendiente de autorización',authorized:'Autorizada ✅',rejected:'Rechazada',refunded:'Rechazada y reembolsada',cancelled:'Cancelada',payment_failed:'Pago fallido',expired:'Pago caducado'}[s]||s}
+function showStatus(b){$('statusBox').innerHTML='<h3>Tu reserva '+b.code+'</h3><p><span class="badge">'+statusText(b.status)+'</span></p><p>'+b.origin+' → '+b.destination+'<br>'+new Date(b.pickup_at).toLocaleString('es-ES')+' · '+eur(b.amount_cents)+'</p>'}
+async function checkSaved(){var s=localStorage.getItem('tx_booking');if(!s)return;var x=JSON.parse(s);
+try{var d=await api('/api/status?code='+encodeURIComponent(x.code)+'&token='+encodeURIComponent(x.token));showStatus(d.booking)}catch(e){}}
+checkSaved();setInterval(checkSaved,20000);
+var adminToken=localStorage.getItem('tx_admin_token')||'';
+async function adminApi(path,opts){opts=opts||{};opts.headers=Object.assign({'content-type':'application/json',authorization:'Bearer '+adminToken},opts.headers||{});return api(path,opts)}
+$('loginBtn').onclick=async function(){try{var r=await fetch(SUPA+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:ANON,'content-type':'application/json'},body:JSON.stringify({email:$('adminEmail').value,password:$('adminPass').value})});
+var d=await r.json();if(!r.ok)throw new Error('Correo o contraseña incorrectos');adminToken=d.access_token;localStorage.setItem('tx_admin_token',adminToken);loadAdmin('pending_authorization')}catch(e){$('adminMsg').textContent=e.message}};
+async function loadAdmin(filter){try{var d=await adminApi('/api/admin/bookings?status='+encodeURIComponent(filter||''));
+$('loginBox').classList.add('hidden');$('adminBox').classList.remove('hidden');
+$('adminMsg').innerHTML='<p><b>'+d.counts.pending_authorization+'</b> pendientes de autorizar · Stripe: '+(d.stripe_configured?'conectado':'sin conectar')+' · Webhook: '+(d.webhook_configured?'conectado':'sin conectar')+'</p>';
+$('rows').innerHTML=d.bookings.map(function(b){return '<tr><td><b>'+b.code+'</b><br>'+new Date(b.pickup_at).toLocaleString('es-ES')+'</td><td>'+b.customer_name+'<br>'+b.customer_phone+'<br>'+b.customer_email+'</td><td>'+b.origin_zone+' → '+b.destination_zone+'<br>'+b.passengers+' pax · '+b.vehicle_type+'<br>'+(b.notes||'')+'</td><td><b>'+eur(b.amount_cents)+'</b><br>'+statusText(b.status)+'</td><td>'+(b.status==='pending_authorization'?'<button class="ok" onclick="act(\''+b.id+'\',\'authorize\')">Autorizar</button><button class="danger" onclick="act(\''+b.id+'\',\'reject\')">Rechazar</button>':'')+(b.status==='pending_payment'?'<button class="secondary" onclick="act(\''+b.id+'\',\'mark_paid_manual\')">Marcar pagada manual</button>':'')+'</td></tr>'}).join('')||'<tr><td colspan="5">Sin reservas</td></tr>'}catch(e){$('adminMsg').textContent=e.message}}
+window.act=async function(id,action){var note='';if(action==='reject')note=prompt('Motivo del rechazo')||'';
+try{await adminApi('/api/admin/action',{method:'POST',body:JSON.stringify({id:id,action:action,note:note})});loadAdmin('')}catch(e){alert(e.message)}};
+document.querySelectorAll('[data-filter]').forEach(function(b){b.onclick=function(){loadAdmin(b.dataset.filter)}});
+if(adminToken)loadAdmin('pending_authorization');
+</script></body></html>
