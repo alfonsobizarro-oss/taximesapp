@@ -370,7 +370,7 @@ export function pushTargetsForNotification(state: Item, notification: Item): Ite
     if (!user || user.status !== 'active') return false;
     if (notification.target === 'admins') return ['root', 'admin'].includes(user.role);
     if (notification.target === 'delegates') return ['root', 'admin', 'delegate'].includes(user.role);
-    if (typeof notification.target === 'string' && notification.target.startsWith('central:')) return user.role === 'central' && user.centralId === notification.target.slice(8);
+    if (typeof notification.target === 'string' && notification.target.startsWith('central:')) return user.role === 'central' && (state.centrals || []).some((c: Item) => c.id === user.centralId && c.status === 'active');
     if (notification.target === 'all') return ['root', 'admin', 'delegate'].includes(user.role);
     if (notification.target !== user.id) return false;
     return user.role !== 'reservation' || notification.section === 'reservations' || notification.kind === 'push-test';

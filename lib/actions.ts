@@ -74,13 +74,12 @@ case 'chat.send': {const channel=a.channel||'general';if(!a.text?.trim()&&!a.fil
 if(typeof channel==='string'&&channel.startsWith('central:')){
 const centralId=channel.slice(8);const central=(s.centrals||[]).find(c=>c.id===centralId);
 if(!central||central.status!=='active')throw Error('Esta central no está autorizada o está desactivada.');
-if(u.role!=='central'&&central.available===false)throw Error('Esta central no está disponible ahora.');
-if(u.role==='central'&&u.centralId!==centralId)throw Error('Solo puedes hablar en el canal de tu central.');
+if(!isAdmin(u)&&central.available===false)throw Error('Esta central no está disponible ahora.');
 if(!['root','admin','delegate','central'].includes(u.role))throw Error('Sin acceso a Comunicación con la central.');
-s.messages.push({id:id(),channel,centralId,author:u.id,authorName:u.role==='central'?central.name+' · '+u.name:u.name,authorRole:u.role,text:String(a.text||'').trim().slice(0,5000),created:now,files:files(a.files)});
-const voice=(a.files||[]).some((f:Item)=>String(f.type||'').startsWith('audio/'));if(u.role==='central')notify((voice?'🎙️ Nota de voz de ':'Mensaje de ')+central.name+' para los delegados','delegates','centrals');else notify((voice?'🎙️ Nota de voz de delegados para ':'Mensaje de delegados para ')+central.name,channel,'centrals');
+s.messages.push({id:id(),channel,centralId,author:u.id,authorName:u.role==='central'?(u.centralName||central.name)+' · '+u.name:u.name,authorRole:u.role,text:String(a.text||'').trim().slice(0,5000),created:now,files:files(a.files)});
+const voice=(a.files||[]).some((f:Item)=>String(f.type||'').startsWith('audio/'));if(u.role==='central')notify((voice?'🎙️ Nota de voz de ':'Mensaje de ')+(u.centralName||central.name)+(u.centralId===central.id?'':' en '+central.name)+' para los delegados','delegates','centrals');else notify((voice?'🎙️ Nota de voz de delegados para ':'Mensaje de delegados para ')+central.name,channel,'centrals');
 break}
-if(u.role==='central')throw Error('Solo puedes hablar en el canal de tu central.');
+if(u.role==='central')throw Error('Solo puedes hablar en los canales de centrales disponibles.');
 if(channel!=='general'&&channel!==u.id&&!isAdmin(u))throw Error('Conversación privada.');if(channel!=='general'&&!s.users.some(x=>x.id===channel))throw Error('Destinatario no válido.');
 s.messages.push({id:id(),channel,author:u.id,authorName:u.name,text:String(a.text||'').trim().slice(0,5000),created:now,files:files(a.files)});if(channel==='general')notify('Mensaje en el chat general','all','chat');else{notify('Nuevo mensaje privado',isAdmin(u)?channel:'admins','chat')}break}
 case 'central.availability': {if(u.role!=='central')throw Error('Solo una central puede cambiar su disponibilidad.');const central=(s.centrals||[]).find(c=>c.id===u.centralId&&c.status==='active');if(!central)throw Error('Tu central no está autorizada.');if(typeof a.available!=='boolean')throw Error('Indica si la central está disponible.');central.available=a.available;central.updated=now;central.updatedBy=u.id;notify(central.name+(a.available?' está disponible':' ya no está disponible'),'delegates','centrals');break}
@@ -202,7 +201,7 @@ if(!(s.pushSubscriptions||[]).some(x=>x.userId===u.id))throw Error('Este móvil 
 const last=(s.notifications||[]).find(n=>n.kind==='push-test'&&n.target===u.id);
 if(last&&Date.parse(now)-Date.parse(last.created)<60000)throw Error('Espera un minuto antes de enviar otro aviso de prueba.');
 notify('Aviso de prueba de Staff Taximés · Si lo ves con la app cerrada, los avisos funcionan.',u.id,'home',{kind:'push-test'});break}
-case 'notification.read': {for(const n of s.notifications)if((!isReservationUser(u)||(n.section==='reservations'&&n.target===u.id))&&(u.role!=='central'||(n.section==='centrals'&&(n.target===u.id||n.target==='central:'+u.centralId)))&&(n.target==='all'&&u.role!=='central'||n.target===u.id||n.target==='delegates'&&['root','admin','delegate'].includes(u.role)||n.target==='central:'+u.centralId||n.target==='admins'&&isAdmin(u))){if(!n.readBy.includes(u.id))n.readBy.push(u.id)}break}
+case 'notification.read': {for(const n of s.notifications)if((!isReservationUser(u)||(n.section==='reservations'&&n.target===u.id))&&(u.role!=='central'||(n.section==='centrals'&&(n.target===u.id||String(n.target).startsWith('central:'))))&&(n.target==='all'&&u.role!=='central'||n.target===u.id||n.target==='delegates'&&['root','admin','delegate'].includes(u.role)||u.role==='central'&&String(n.target).startsWith('central:')||n.target==='admins'&&isAdmin(u))){if(!n.readBy.includes(u.id))n.readBy.push(u.id)}break}
 default:throw Error('Acción desconocida.')}
 s.audit.unshift({id:id(),type:a.type,author:u.name,created:now,record:a.id||''});s.audit=s.audit.slice(0,3000);s.notifications=s.notifications.slice(0,2000);
 }
