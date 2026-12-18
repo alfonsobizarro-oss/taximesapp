@@ -51,17 +51,17 @@ export default function Centrals({state,user,lang,busy,act,uploadFile}:{state:St
     recorder.current?.stop();
   }
 
-  return <><div className="page-heading"><div><p className="eyebrow">{t('COMUNICACIÓN DIRECTA','COMUNICACIÓ DIRECTA')}</p><h1>{t('Comunicación con la central','Comunicació amb la central')}</h1><p>{isCentral?t('Solo ves a los delegados disponibles y hablas con ellos desde aquí.','Només veus els delegats disponibles i hi parles des d’aquí.'):t('Solo aparecen las centrales disponibles.','Només apareixen les centrals disponibles.')}</p></div>
+  return <><div className="page-heading"><div><p className="eyebrow">{t('COMUNICACIÓN DIRECTA','COMUNICACIÓ DIRECTA')}</p><h1>{t('Comunicación con la central','Comunicació amb la central')}</h1><p>{isCentral?t('Solo ves a los delegados disponibles y hablas con ellos desde aquí.','Només veus els delegats disponibles i hi parles des d’aquí.'):t('Elige un canal disponible para hablar con esa central.','Tria un canal disponible per parlar amb aquesta central.')}</p></div>
   {isCentral&&central&&<button type="button" className={central.available===false?'primary':'secondary'} disabled={busy} onClick={()=>act({type:'central.availability',available:central.available===false},false)}>{central.available===false?t('🟢 Ponerme disponible','🟢 Posa’m disponible'):t('⚪ Ponerme no disponible','⚪ Posa’m no disponible')}</button>}</div>
   {isCentral&&<section className="panel padded centrals-delegates"><h2><Users size={20}/> {t('Delegados disponibles','Delegats disponibles')}</h2>
     {delegates.length?<ul>{delegates.map(d=><li key={d.id}><span className="available-dot" aria-label={t('Disponible','Disponible')}/><strong>{[d.fleet,d.name].filter(Boolean).join(' · ')}</strong><small>{t('Disponible','Disponible')}</small></li>)}</ul>:<p>{t('Ahora mismo no hay ningún delegado disponible.','Ara mateix no hi ha cap delegat disponible.')}</p>}
   </section>}
   <div className="chat-layout panel centrals-layout"><aside className="channels">
-    <div className="nav-caption">{t('CENTRALES DISPONIBLES','CENTRALS DISPONIBLES')}</div>
+    <div className="nav-caption">{t('CANALES DISPONIBLES','CANALS DISPONIBLES')}</div>
     {centrals.map((c:Item)=><button key={c.id} className={selected===c.id?'selected':''} onClick={()=>setSelected(c.id)}><span className="channel-icon"><RadioTower size={20}/></span><span><strong>{c.available!==false&&c.status==='active'?'🟢 ':''}{c.name}</strong><small>{c.status!=='active'?t('Desactivada','Desactivada'):c.available===false?t('No disponible','No disponible'):t('Disponible · Hablar con delegados','Disponible · Parlar amb delegats')}</small></span></button>)}
-    {!centrals.length&&<div className="empty"><RadioTower/><p>{t('No hay ninguna central disponible ahora.','No hi ha cap central disponible ara.')}</p></div>}
+    {!centrals.length&&<div className="empty"><RadioTower/><p>{t('No hay ningún canal disponible ahora.','No hi ha cap canal disponible ara.')}</p></div>}
   </aside>
-  <section className="chat-main"><header><strong>{central?central.name:t('Sin central disponible','Sense central disponible')}</strong><small>{central?t('Canal entre esta central y todos los delegados disponibles','Canal entre aquesta central i tots els delegats disponibles'):''}</small></header>
+  <section className="chat-main"><header><strong>{central?central.name:t('Sin canal disponible','Sense canal disponible')}</strong><small>{central?t('Canal entre esta central y todos los delegados disponibles','Canal entre aquesta central i tots els delegats disponibles'):''}</small></header>
     <div className="messages">{messages.map(m=><div key={m.id} className={'message '+(m.author===user.id?'own':'')}><strong>{m.authorName}</strong><p>{m.text}</p><AttachmentList files={m.files} lang={lang}/><small>{fmt(m.created)}</small></div>)}
     {central&&!messages.length&&<div className="empty"><RadioTower/><p>{t('Inicia la comunicación.','Inicia la comunicació.')}</p></div>}<div ref={endRef}/></div>
     {central&&<div className="composer centrals-composer">{error&&<p className="error">{error}</p>}
