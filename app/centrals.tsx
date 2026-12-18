@@ -18,6 +18,8 @@ export default function Centrals({state,user,lang,busy,act,uploadFile}:{state:St
   const endRef=useRef<HTMLDivElement>(null);
   useEffect(()=>{if(!centrals.some((c:Item)=>c.id===selected))setSelected(centrals[0]?.id||'')},[centrals,selected]);
   const central=centrals.find((c:Item)=>c.id===selected);
+  const ownCentral=isCentral?centrals.find((c:Item)=>c.id===user.centralId):undefined;
+  const canTalk=!!central&&central.status==='active'&&central.available!==false;
   const channel=central?'central:'+central.id:'';
   const messages=state.messages.filter(m=>m.channel===channel);
   const delegates=state.users.filter(u=>u.role==='delegate'&&u.available);
@@ -51,8 +53,8 @@ export default function Centrals({state,user,lang,busy,act,uploadFile}:{state:St
     recorder.current?.stop();
   }
 
-  return <><div className="page-heading"><div><p className="eyebrow">{t('COMUNICACIÓN DIRECTA','COMUNICACIÓ DIRECTA')}</p><h1>{t('Comunicación con la central','Comunicació amb la central')}</h1><p>{isCentral?t('Solo ves a los delegados disponibles y hablas con ellos desde aquí.','Només veus els delegats disponibles i hi parles des d’aquí.'):t('Elige un canal disponible para hablar con esa central.','Tria un canal disponible per parlar amb aquesta central.')}</p></div>
-  {isCentral&&central&&<button type="button" className={central.available===false?'primary':'secondary'} disabled={busy} onClick={()=>act({type:'central.availability',available:central.available===false},false)}>{central.available===false?t('🟢 Ponerme disponible','🟢 Posa’m disponible'):t('⚪ Ponerme no disponible','⚪ Posa’m no disponible')}</button>}</div>
+  return <><div className="page-heading"><div><p className="eyebrow">{t('COMUNICACIÓN DIRECTA','COMUNICACIÓ DIRECTA')}</p><h1>{t('Comunicación con la central','Comunicació amb la central')}</h1><p>{isCentral?t('Tienes acceso a todos los canales de radiotaxi disponibles y solo ves a los delegados disponibles.','Tens accés a tots els canals de radiotaxi disponibles i només veus els delegats disponibles.'):t('Elige un canal disponible para hablar con esa central.','Tria un canal disponible per parlar amb aquesta central.')}</p></div>
+  {isCentral&&ownCentral&&<button type="button" className={ownCentral.available===false?'primary':'secondary'} disabled={busy} onClick={()=>act({type:'central.availability',available:ownCentral.available===false},false)}>{ownCentral.available===false?t('🟢 Ponerme disponible','🟢 Posa’m disponible'):t('⚪ Ponerme no disponible','⚪ Posa’m no disponible')}</button>}</div>
   {isCentral&&<section className="panel padded centrals-delegates"><h2><Users size={20}/> {t('Delegados disponibles','Delegats disponibles')}</h2>
     {delegates.length?<ul>{delegates.map(d=><li key={d.id}><span className="available-dot" aria-label={t('Disponible','Disponible')}/><strong>{[d.fleet,d.name].filter(Boolean).join(' · ')}</strong><small>{t('Disponible','Disponible')}</small></li>)}</ul>:<p>{t('Ahora mismo no hay ningún delegado disponible.','Ara mateix no hi ha cap delegat disponible.')}</p>}
   </section>}
@@ -61,10 +63,10 @@ export default function Centrals({state,user,lang,busy,act,uploadFile}:{state:St
     {centrals.map((c:Item)=><button key={c.id} className={selected===c.id?'selected':''} onClick={()=>setSelected(c.id)}><span className="channel-icon"><RadioTower size={20}/></span><span><strong>{c.available!==false&&c.status==='active'?'🟢 ':''}{c.name}</strong><small>{c.status!=='active'?t('Desactivada','Desactivada'):c.available===false?t('No disponible','No disponible'):t('Disponible · Hablar con delegados','Disponible · Parlar amb delegats')}</small></span></button>)}
     {!centrals.length&&<div className="empty"><RadioTower/><p>{t('No hay ningún canal disponible ahora.','No hi ha cap canal disponible ara.')}</p></div>}
   </aside>
-  <section className="chat-main"><header><strong>{central?central.name:t('Sin canal disponible','Sense canal disponible')}</strong><small>{central?t('Canal entre esta central y todos los delegados disponibles','Canal entre aquesta central i tots els delegats disponibles'):''}</small></header>
+  <section className="chat-main"><header><strong>{central?central.name:t('Sin canal disponible','Sense canal disponible')}</strong><small>{central?t('Canal abierto a todas las centrales y a los delegados disponibles','Canal obert a totes les centrals i als delegats disponibles'):''}</small></header>
     <div className="messages">{messages.map(m=><div key={m.id} className={'message '+(m.author===user.id?'own':'')}><strong>{m.authorName}</strong><p>{m.text}</p><AttachmentList files={m.files} lang={lang}/><small>{fmt(m.created)}</small></div>)}
-    {central&&!messages.length&&<div className="empty"><RadioTower/><p>{t('Inicia la comunicación.','Inicia la comunicació.')}</p></div>}<div ref={endRef}/></div>
-    {central&&<div className="composer centrals-composer">{error&&<p className="error">{error}</p>}
+    {central&&central.available===false&&<div className="empty"><RadioTower/><p>{t('Este canal no está disponible ahora.','Aquest canal no està disponible ara.')}</p></div>}{canTalk&&!messages.length&&<div className="empty"><RadioTower/><p>{t('Inicia la comunicación.','Inicia la comunicació.')}</p></div>}<div ref={endRef}/></div>
+    {canTalk&&<div className="composer centrals-composer">{error&&<p className="error">{error}</p>}
       <form onSubmit={async e=>{e.preventDefault();if(text.trim()&&await act({type:'chat.send',channel,text},false))setText('')}}>
         <button type="button" title={t('Adjuntar','Adjunta')} disabled={busy} onClick={()=>fileRef.current?.click()}><Paperclip size={21}/></button>
         <input placeholder={t('Escribe un mensaje…','Escriu un missatge…')} value={text} onChange={e=>setText(e.target.value)}/>
