@@ -2,7 +2,7 @@ import {applyReservations,isReservationUser} from './reservations.ts';
 import {isDemoRecord} from './demo-records.ts';
 import {coveringShifts} from './advisers.ts';
 import {applyCoordination} from './coordination.ts';
-import {State,Item,isAdmin,coverage,centralView} from './model.ts';
+import {State,Item,isAdmin,coverage,centralView,channelHasCentralOnline} from './model.ts';
 import {syncAlerts,addRepeatOffenderAlert} from './alerts.ts';
 const text=(x:any,max=5000)=>{if(typeof x!=='string'||!x.trim()||x.length>max)throw Error('Revisa los campos obligatorios.');return x.trim()};
 const id=()=>crypto.randomUUID();
@@ -74,7 +74,7 @@ case 'chat.send': {const channel=a.channel||'general';if(!a.text?.trim()&&!a.fil
 if(typeof channel==='string'&&channel.startsWith('central:')){
 const centralId=channel.slice(8);const central=(s.centrals||[]).find(c=>c.id===centralId);
 if(!central||central.status!=='active')throw Error('Esta central no está autorizada o está desactivada.');
-if(!isAdmin(u)&&u.role!=='central'&&!centralView(s,central).availableNow)throw Error('Esta central no está disponible ahora.');
+if(!isAdmin(u)&&u.role!=='central'&&!channelHasCentralOnline(s,central))throw Error('No hay ninguna central conectada en este canal ahora.');
 if(!['root','admin','delegate','central'].includes(u.role))throw Error('Sin acceso a Comunicación con la central.');
 s.messages.push({id:id(),channel,centralId,author:u.id,authorName:u.role==='central'?(u.centralName||central.name)+' · '+u.name:u.name,authorRole:u.role,text:String(a.text||'').trim().slice(0,5000),created:now,files:files(a.files)});
 const voice=(a.files||[]).some((f:Item)=>String(f.type||'').startsWith('audio/'));if(u.role==='central')notify((voice?'🎙️ Nota de voz de ':'Mensaje de ')+(u.centralName||central.name)+(u.centralId===central.id?'':' en '+central.name)+' para los delegados','delegates','centrals');else notify((voice?'🎙️ Nota de voz de delegados para ':'Mensaje de delegados para ')+central.name,channel,'centrals');
