@@ -48,7 +48,7 @@ for (const directory of ['lib', 'supabase/functions/taximes-api']) {
   const dv = visible(s, delegate);
   assert.deepEqual(dv.centrals.map(c=>c.name), ['Central A','Central B']);
   assert.deepEqual(dv.centrals.filter(c=>c.availableNow).map(c=>c.name), ['Central A'], 'verde solo la disponible de verdad');
-  assert.throws(() => apply(s, delegate, {type:'chat.send', channel:'central:'+b.id, text:'hola'}), /no está disponible/);
+  apply(s, delegate, {type:'chat.send', channel:'central:'+b.id, text:'hola'}); // hay central conectada (A) dentro del canal B
 
   // Chat central <-> delegados + nota de voz push-to-talk (audio) + avisos.
   apply(s, newcomer, {type:'chat.send', channel:'central:'+a.id, text:'', files:[{id:'f1', name:'nota-de-voz.webm', type:'audio/webm', size:123}]});
@@ -65,8 +65,8 @@ for (const directory of ['lib', 'supabase/functions/taximes-api']) {
   assert.deepEqual(visible(s, newcomer).centrals.map(c=>c.name), ['Central A','Central B']);
   assert.deepEqual(visible(s, delegate).centrals.map(c=>c.name), ['Central A','Central B']);
   apply(s, newcomer, {type:'chat.send', channel:'central:'+b.id, text:'Hola desde A en el canal B'});
-  assert.equal(visible(s, newcomer2).messages.filter(m=>m.channel==='central:'+b.id).length, 2);
-  assert.equal(visible(s, delegate).messages.filter(m=>m.channel==='central:'+b.id).length, 2);
+  assert.equal(visible(s, newcomer2).messages.filter(m=>m.channel==='central:'+b.id).length, 3);
+  assert.equal(visible(s, delegate).messages.filter(m=>m.channel==='central:'+b.id).length, 3);
   assert.ok(s.notifications.some(n=>n.target==='delegates'&&/Mensaje de Central A en Central B/.test(n.title)));
   apply(s, newcomer2, {type:'central.availability', available:false});
   assert.equal(visible(s, newcomer).centrals.find(c=>c.name==='Central B').availableNow, false, 'B deja de salir verde');
@@ -74,7 +74,7 @@ for (const directory of ['lib', 'supabase/functions/taximes-api']) {
   // Disponibilidad de la central: al ponerse no disponible desaparece para delegados.
   apply(s, newcomer, {type:'central.availability', available:false});
   assert.equal(visible(s, delegate).centrals.find(c=>c.name==='Central A').availableNow, false);
-  assert.throws(() => apply(s, delegate, {type:'chat.send', channel:'central:'+a.id, text:'hola'}), /no está disponible/);
+  assert.throws(() => apply(s, delegate, {type:'chat.send', channel:'central:'+a.id, text:'hola'}), /ninguna central conectada/);
   assert.equal(visible(s, newcomer).centrals.length, 2, 'la central sigue viendo todos los canales');
   
   apply(s, newcomer, {type:'central.availability', available:true});
