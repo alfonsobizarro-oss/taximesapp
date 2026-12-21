@@ -19,10 +19,13 @@ export default function Centrals({state,user,lang,busy,act,uploadFile}:{state:St
   useEffect(()=>{if(!centrals.some((c:Item)=>c.id===selected))setSelected(centrals[0]?.id||'')},[centrals,selected]);
   const central=centrals.find((c:Item)=>c.id===selected);
   const ownCentral=isCentral?centrals.find((c:Item)=>c.id===user.centralId):undefined;
-  const canTalk=!!central&&central.status==='active'&&central.available!==false;
+  const canTalk=!!central&&central.status==='active'&&(isCentral||central.availableNow);
   const channel=central?'central:'+central.id:'';
   const messages=state.messages.filter(m=>m.channel===channel);
   const delegates=state.users.filter(u=>u.role==='delegate'&&u.available);
+  const cars=state.users.filter((u:any)=>u.car);
+  const isBcn=!!central?.barcelona;
+  const connected=isBcn?delegates:[...delegates,...cars];
   useEffect(()=>{endRef.current?.scrollIntoView({block:'nearest'})},[messages.length,channel]);
   const fmt=(d:string)=>new Date(d).toLocaleString(lang==='ca'?'ca-ES':'es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Madrid'});
 
@@ -53,19 +56,18 @@ export default function Centrals({state,user,lang,busy,act,uploadFile}:{state:St
     recorder.current?.stop();
   }
 
-  return <><div className="page-heading"><div><p className="eyebrow">{t('COMUNICACIÓN DIRECTA','COMUNICACIÓ DIRECTA')}</p><h1>{t('Comunicación con la central','Comunicació amb la central')}</h1><p>{isCentral?t('Tienes acceso a todos los canales de radiotaxi disponibles y solo ves a los delegados disponibles.','Tens accés a tots els canals de radiotaxi disponibles i només veus els delegats disponibles.'):t('Elige un canal disponible para hablar con esa central.','Tria un canal disponible per parlar amb aquesta central.')}</p></div>
+  return <><div className="page-heading"><div><p className="eyebrow">{t('COMUNICACIÓN DIRECTA','COMUNICACIÓ DIRECTA')}</p><h1>{t('Centrales','Centrals')}</h1><p>{isCentral?t('Apartado exclusivo de centrales. Entra en un canal y habla con quien esté conectado: en Barcelona solo delegados; en el resto, delegados y coches.','Apartat exclusiu de centrals. Entra en un canal i parla amb qui estigui connectat: a Barcelona només delegats; a la resta, delegats i cotxes.'):t('Elige un canal disponible para hablar con esa central.','Tria un canal disponible per parlar amb aquesta central.')}</p></div>
   {isCentral&&ownCentral&&<button type="button" className={ownCentral.available===false?'primary':'secondary'} disabled={busy} onClick={()=>act({type:'central.availability',available:ownCentral.available===false},false)}>{ownCentral.available===false?t('🟢 Ponerme disponible','🟢 Posa’m disponible'):t('⚪ Ponerme no disponible','⚪ Posa’m no disponible')}</button>}</div>
-  {isCentral&&<section className="panel padded centrals-delegates"><h2><Users size={20}/> {t('Delegados disponibles','Delegats disponibles')}</h2>
-    {delegates.length?<ul>{delegates.map(d=><li key={d.id}><span className="available-dot" aria-label={t('Disponible','Disponible')}/><strong>{[d.fleet,d.name].filter(Boolean).join(' · ')}</strong><small>{t('Disponible','Disponible')}</small></li>)}</ul>:<p>{t('Ahora mismo no hay ningún delegado disponible.','Ara mateix no hi ha cap delegat disponible.')}</p>}
-  </section>}
   <div className="chat-layout panel centrals-layout"><aside className="channels">
-    <div className="nav-caption">{t('CANALES DISPONIBLES','CANALS DISPONIBLES')}</div>
-    {centrals.map((c:Item)=><button key={c.id} className={selected===c.id?'selected':''} onClick={()=>setSelected(c.id)}><span className="channel-icon"><RadioTower size={20}/></span><span><strong>{c.available!==false&&c.status==='active'?'🟢 ':''}{c.name}</strong><small>{c.status!=='active'?t('Desactivada','Desactivada'):c.available===false?t('No disponible','No disponible'):t('Disponible · Hablar con delegados','Disponible · Parlar amb delegats')}</small></span></button>)}
+    <div className="nav-caption">{t('CANALES','CANALS')}</div>
+    {centrals.map((c:Item)=><button key={c.id} className={selected===c.id?'selected':''} onClick={()=>setSelected(c.id)}><span className="channel-icon"><RadioTower size={20}/></span><span><strong>{c.availableNow?'🟢 ':'⚪ '}{c.name}</strong><small>{c.status!=='active'?t('Desactivada','Desactivada'):c.availableNow?t('Conectada · Disponible','Connectada · Disponible'):c.online?t('Conectada · No disponible','Connectada · No disponible'):t('No conectada','No connectada')}</small></span></button>)}
     {!centrals.length&&<div className="empty"><RadioTower/><p>{t('No hay ningún canal disponible ahora.','No hi ha cap canal disponible ara.')}</p></div>}
   </aside>
-  <section className="chat-main"><header><strong>{central?central.name:t('Sin canal disponible','Sense canal disponible')}</strong><small>{central?t('Canal abierto a todas las centrales y a los delegados disponibles','Canal obert a totes les centrals i als delegats disponibles'):''}</small></header>
+  <section className="chat-main"><header><strong>{central?(central.availableNow?'🟢 ':'⚪ ')+central.name:t('Sin canal','Sense canal')}</strong><small>{central?(central.availableNow?t('Central conectada y disponible','Central connectada i disponible'):t('Central no conectada o no disponible ahora','Central no connectada o no disponible ara')):''}</small></header>
+    {central&&<div className="centrals-connected"><strong><Users size={17}/> {t('Conectados en este canal','Connectats en aquest canal')} ({connected.length})</strong>
+    {connected.length?<ul>{connected.map((d:any)=><li key={d.id}><span className="available-dot"/><span>{[d.fleet,d.name].filter(Boolean).join(' · ')}</span><small>{d.role==='delegate'?t('Delegado','Delegat'):t('Coche','Cotxe')}</small></li>)}</ul>:<p>{isBcn?t('Ningún delegado conectado ahora.','Cap delegat connectat ara.'):t('Ningún delegado ni coche conectado ahora.','Cap delegat ni cotxe connectat ara.')}</p>}</div>}
     <div className="messages">{messages.map(m=><div key={m.id} className={'message '+(m.author===user.id?'own':'')}><strong>{m.authorName}</strong><p>{m.text}</p><AttachmentList files={m.files} lang={lang}/><small>{fmt(m.created)}</small></div>)}
-    {central&&central.available===false&&<div className="empty"><RadioTower/><p>{t('Este canal no está disponible ahora.','Aquest canal no està disponible ara.')}</p></div>}{canTalk&&!messages.length&&<div className="empty"><RadioTower/><p>{t('Inicia la comunicación.','Inicia la comunicació.')}</p></div>}<div ref={endRef}/></div>
+    {central&&!canTalk&&<div className="empty"><RadioTower/><p>{t('Esta central no está conectada o no está disponible ahora.','Aquesta central no està connectada o no està disponible ara.')}</p></div>}{canTalk&&!messages.length&&<div className="empty"><RadioTower/><p>{t('Inicia la comunicación.','Inicia la comunicació.')}</p></div>}<div ref={endRef}/></div>
     {canTalk&&<div className="composer centrals-composer">{error&&<p className="error">{error}</p>}
       <form onSubmit={async e=>{e.preventDefault();if(text.trim()&&await act({type:'chat.send',channel,text},false))setText('')}}>
         <button type="button" title={t('Adjuntar','Adjunta')} disabled={busy} onClick={()=>fileRef.current?.click()}><Paperclip size={21}/></button>
