@@ -240,8 +240,8 @@ html[data-theme="light"] .welcome,html[data-theme="light"] .welcome-card,html[da
 html[data-theme="light"] .welcome-brand{background:#fff;color:#241a30}
 html[data-theme="light"] .welcome-brand h1{color:#241a30}
 html[data-theme="light"] .welcome-brand p{color:#007797}
-html[data-theme="light"] .welcome-brand .xmas-greeting{color:#3d1230}
-html[data-theme="light"] .welcome-brand .xmas-greeting small{color:#5d5468}
+html[data-theme="light"] .welcome-brand .ny-greeting{color:#3d1230}
+html[data-theme="light"] .welcome-brand .ny-greeting small{color:#5d5468}
 html[data-theme="light"] .auth-page{min-height:100dvh;background:#f4f4f7;color:#19171f}
 html[data-theme="light"] .auth-form{display:grid;gap:18px;margin-top:24px}
 html[data-theme="light"] .auth-form label{display:grid;gap:8px;font-size:14px}
@@ -325,49 +325,46 @@ html[data-theme="light"] .location-share small{color:#5d5468}
 .vehicle-photo.fallback small{color:#f4f1f7;font-size:11px;line-height:1.2}
 .vehicle-cell{display:flex;align-items:center;gap:12px}
 
-/* Toque navideño temporal (1 dic – 6 ene, hora de Barcelona).
-   Solo visible con html[data-season="christmas"]; fuera de temporada,
-   la decoración no se muestra y la app queda como siempre. */
-.xmas-snow,.xmas-garland,.xmas-hat,.xmas-greeting{display:none}
-html[data-season="christmas"] .xmas-snow{display:block;position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:60}
-.xmas-snow span{position:absolute;top:-4vh;color:#fff;text-shadow:0 0 6px rgba(0,202,232,.55);animation-name:xmas-fall,xmas-sway;animation-timing-function:linear,ease-in-out;animation-iteration-count:infinite,infinite;will-change:transform}
-html[data-theme="light"] .xmas-snow span{color:#7fb6c9;text-shadow:0 0 5px rgba(255,255,255,.9)}
-@keyframes xmas-fall{to{transform:translateY(112vh)}}
-@keyframes xmas-sway{0%,100%{margin-left:0}50%{margin-left:22px}}
-html[data-season="christmas"] .xmas-garland{display:flex;justify-content:space-between;align-items:flex-start;width:100%;max-width:340px;padding:2px 4px 8px;pointer-events:none}
-.xmas-garland span{width:8px;height:8px;border-radius:50%;box-shadow:0 0 8px 2px currentColor;animation:xmas-twinkle 1.7s ease-in-out infinite alternate}
-@keyframes xmas-twinkle{from{opacity:.45;filter:brightness(.85)}to{opacity:1;filter:brightness(1.25)}}
+/* Toque de Año Nuevo (26 dic – 6 ene, hora de Barcelona).
+   Solo visible con html[data-season="newyear"]; fuera de temporada,
+   la decoración no se muestra y la app queda como siempre.
+   Sustituye a la antigua decoración navideña, retirada el 26/12/2026. */
+.ny-sparkles,.ny-garland,.ny-badge,.ny-greeting{display:none}
+html[data-season="newyear"] .ny-sparkles{display:block;position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:60}
+.ny-sparkles span{position:absolute;top:-4vh;text-shadow:0 0 8px currentColor;animation-name:ny-fall,ny-sway;animation-timing-function:linear,ease-in-out;animation-iteration-count:infinite,infinite;will-change:transform}
+@keyframes ny-fall{to{transform:translateY(112vh)}}
+@keyframes ny-sway{0%,100%{margin-left:0}50%{margin-left:22px}}
+html[data-season="newyear"] .ny-garland{display:flex;justify-content:space-between;align-items:flex-start;width:100%;max-width:340px;padding:2px 4px 8px;pointer-events:none}
+.ny-garland span{width:8px;height:8px;border-radius:50%;box-shadow:0 0 8px 2px currentColor;animation:ny-twinkle 1.7s ease-in-out infinite alternate}
+@keyframes ny-twinkle{from{opacity:.45;filter:brightness(.85)}to{opacity:1;filter:brightness(1.3)}}
 .brand-logo{position:relative;display:inline-block;line-height:0}
-html[data-season="christmas"] .xmas-hat{display:block;position:absolute;top:-13px;right:-6px;width:34px;height:26px;transform:rotate(16deg);pointer-events:none;z-index:2}
-.xmas-hat:before{content:'';position:absolute;left:4px;bottom:6px;width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-bottom:22px solid #d7263d;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
-.xmas-hat:after{content:'';position:absolute;left:0;bottom:0;width:34px;height:8px;border-radius:5px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
-.xmas-hat i{position:absolute;top:-3px;right:0;width:11px;height:11px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
-html[data-season="christmas"] .xmas-greeting{display:flex;align-items:center;gap:14px;margin:0 0 18px;padding:14px 18px;border-radius:12px;border:1px solid rgba(237,0,140,.35);background:linear-gradient(100deg,rgba(237,0,140,.14),rgba(139,34,177,.12) 45%,rgba(0,202,232,.14));font-size:22px}
-.xmas-greeting>div{flex:1;display:grid;gap:2px}
-.xmas-greeting strong{font-size:16px;color:inherit}
-.xmas-greeting small{font-size:13px}
-html[data-theme="light"] .xmas-greeting{color:#3d1230}
-html[data-theme="light"] .xmas-greeting small{color:#5d5468}
-/* Saludo compacto de Inicio (navideño en temporada, breve el resto del año) */
-html[data-season="christmas"] .xmas-greeting.compact{gap:10px;margin:0 0 12px;padding:9px 14px;border-radius:10px;font-size:17px}
-.xmas-greeting.compact strong{font-size:15px}
-.xmas-greeting.compact small{font-size:12px;text-transform:capitalize}
+html[data-season="newyear"] .ny-badge{display:inline-block;position:absolute;top:-10px;right:-14px;padding:2px 8px;border-radius:999px;background:linear-gradient(100deg,#8b22b1,#ed008c 55%,#00cae8);color:#fff;font-size:12px;font-weight:800;letter-spacing:.06em;line-height:1.5;transform:rotate(8deg);box-shadow:0 2px 8px rgba(139,34,177,.45);pointer-events:none;z-index:2}
+html[data-season="newyear"] .ny-greeting{display:flex;align-items:center;gap:14px;margin:0 0 18px;padding:14px 18px;border-radius:12px;border:1px solid rgba(245,179,1,.45);background:linear-gradient(100deg,rgba(245,179,1,.16),rgba(237,0,140,.13) 45%,rgba(0,202,232,.14));font-size:22px}
+.ny-greeting>div{flex:1;display:grid;gap:2px}
+.ny-greeting strong{font-size:16px;color:inherit}
+.ny-greeting small{font-size:13px}
+html[data-theme="light"] .ny-greeting{color:#3d1230}
+html[data-theme="light"] .ny-greeting small{color:#5d5468}
+/* Saludo compacto de Inicio (Año Nuevo en temporada, breve el resto del año) */
+html[data-season="newyear"] .ny-greeting.compact{gap:10px;margin:0 0 12px;padding:9px 14px;border-radius:10px;font-size:17px}
+.ny-greeting.compact strong{font-size:15px}
+.ny-greeting.compact small{font-size:12px;text-transform:capitalize}
 .home-greeting-normal{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:9px 14px;border-radius:10px;border:1px solid rgba(237,0,140,.28);background:linear-gradient(100deg,rgba(237,0,140,.10),rgba(139,34,177,.09) 45%,rgba(0,202,232,.10))}
 .home-greeting-normal>div{flex:1;display:grid;gap:1px}
 .home-greeting-normal strong{font-size:15px;color:inherit}
 .home-greeting-normal small{font-size:12px;text-transform:capitalize}
 html[data-theme="light"] .home-greeting-normal{color:#3d1230}
 html[data-theme="light"] .home-greeting-normal small{color:#5d5468}
-html[data-season="christmas"] .home-greeting-normal{display:none}
+html[data-season="newyear"] .home-greeting-normal{display:none}
 @media print{.home-greeting-normal{display:none!important}}
-.welcome-brand .xmas-greeting{margin-top:26px;max-width:430px;color:#fff}
-.welcome-brand .xmas-greeting small{color:#d9cfe3}
-.reservations>.xmas-garland{max-width:none;margin-bottom:2px}
+.welcome-brand .ny-greeting{margin-top:26px;max-width:430px;color:#fff}
+.welcome-brand .ny-greeting small{color:#d9cfe3}
+.reservations>.ny-garland{max-width:none;margin-bottom:2px}
 @media (prefers-reduced-motion:reduce){
-  .xmas-snow span,.xmas-garland span{animation:none}
-  html[data-season="christmas"] .xmas-snow{display:none}
+  .ny-sparkles span,.ny-garland span{animation:none}
+  html[data-season="newyear"] .ny-sparkles{display:none}
 }
-@media print{.xmas-snow,.xmas-garland,.xmas-hat,.xmas-greeting{display:none!important}}
+@media print{.ny-sparkles,.ny-garland,.ny-badge,.ny-greeting{display:none!important}}
 
 /* Diálogo de confirmación propio (sustituye window.confirm) */
 .confirm-dialog{background:#fff;color:#19171f}
@@ -557,7 +554,7 @@ html[data-theme="dark"] .push-note{background:#33270a;color:#ffd97a;border-color
 
 /* Arranque y acceso con degradado corporativo lila-azul y logo grande
    (petición de Alfonso, 2026-12-17). Sustituye el fondo blanco/negro
-   de .loading y .auth-page en tema claro y oscuro; el toque navideño
+   de .loading y .auth-page en tema claro y oscuro; el toque de temporada
    automático y los textos ES/CA quedan intactos. */
 .loading,.auth-page,html[data-theme="light"] .loading,html[data-theme="light"] .auth-page,html[data-theme="dark"] .loading,html[data-theme="dark"] .auth-page{background:linear-gradient(135deg,#bf006e 0%,#8b22b1 42%,#4b2fd6 68%,#0866e9 86%,#007797 100%);color:#fff}
 .loading img{width:min(440px,84vw);max-width:none;background:#fff;border-radius:22px;padding:22px 28px;box-shadow:0 24px 60px rgba(20,0,40,.45)}
@@ -567,8 +564,8 @@ html[data-theme="dark"] .push-note{background:#33270a;color:#ffd97a;border-color
 .auth-page .welcome-brand h1,html[data-theme="light"] .auth-page .welcome-brand h1{color:#fff;text-shadow:0 2px 14px rgba(20,0,40,.45)}
 .auth-page .welcome-brand p,html[data-theme="light"] .auth-page .welcome-brand p{color:#bff1ff}
 .auth-page .welcome-brand>p:last-child,html[data-theme="light"] .auth-page .welcome-brand>p:last-child{color:#fff}
-.auth-page .welcome-brand .xmas-greeting,html[data-theme="light"] .auth-page .welcome-brand .xmas-greeting{color:#fff;background:rgba(20,0,40,.28);border-color:rgba(255,255,255,.35)}
-.auth-page .welcome-brand .xmas-greeting small,html[data-theme="light"] .auth-page .welcome-brand .xmas-greeting small{color:#e9dcff}
+.auth-page .welcome-brand .ny-greeting,html[data-theme="light"] .auth-page .welcome-brand .ny-greeting{color:#fff;background:rgba(20,0,40,.28);border-color:rgba(255,255,255,.35)}
+.auth-page .welcome-brand .ny-greeting small,html[data-theme="light"] .auth-page .welcome-brand .ny-greeting small{color:#e9dcff}
 .auth-page .welcome-card{margin:28px;border-radius:24px;box-shadow:0 24px 60px rgba(20,0,40,.45)}
 html[data-theme="light"] .auth-page .welcome-card{background:#fff;color:#241a30}
 html[data-theme="dark"] .auth-page .welcome-card{background:#14101d;color:#f5edf9}
