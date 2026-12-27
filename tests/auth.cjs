@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict');
 const {createClient} = require('@supabase/supabase-js');
 const {confirmRegistration, resendRegistration, expiredEmailLink, cooldownSeconds} = require('./load.cjs')('lib/registration.ts');
+const {enabledOAuthProviders, fetchEnabledOAuthProviders, oauthReturnError, stripOAuthErrorParams} = require('./load.cjs')('lib/oauth-providers.ts');
 
 (async () => {
   const calls = [];
@@ -42,5 +43,27 @@ const {confirmRegistration, resendRegistration, expiredEmailLink, cooldownSecond
   assert.equal(expiredEmailLink(new URL('https://app.test/?error_description=Email+link+is+invalid+or+has+expired')), true);
   assert.equal(expiredEmailLink(new URL('https://app.test/?code=valid-recovery')), false);
   assert.equal(expiredEmailLink(new URL('https://app.test/?confirm=email')), false);
+  // OAuth buttons only for providers Supabase reports enabled; anything
+  // else (disabled, malformed, request failure) means no button at all.
+  assert.deepEqual(enabledOAuthProviders({external: {google: false, apple: false}}), []);
+  assert.deepEqual(enabledOAuthProviders({external: {google: true, apple: false}}), ['google']);
+  assert.deepEqual(enabledOAuthProviders({external: {google: true, apple: true}}), ['google', 'apple']);
+  assert.deepEqual(enabledOAuthProviders({external: {google: 'true'}}), []);
+  assert.deepEqual(enabledOAuthProviders({}), []);
+  assert.deepEqual(enabledOAuthProviders(null), []);
+  assert.deepEqual(await fetchEnabledOAuthProviders('https://auth.test', 'key', async (url, options) => {
+    assert.equal(url, 'https://auth.test/auth/v1/settings');
+    assert.equal(options.headers.apikey, 'key');
+    return new Response(JSON.stringify({external: {google: true, apple: false}}), {status: 200});
+  }), ['google']);
+  assert.deepEqual(await fetchEnabledOAuthProviders('https://auth.test', 'key', async () => new Response('no', {status: 500})), []);
+  assert.deepEqual(await fetchEnabledOAuthProviders('https://auth.test', 'key', async () => {throw new Error('offline');}), []);
+  // OAuth error return is cleaned; a successful PKCE ?code= is left alone.
+  assert.equal(oauthReturnError(new URL('https://app.test/?error=access_denied&error_description=Denied')), true);
+  assert.equal(oauthReturnError(new URL('https://app.test/#error=server_error')), true);
+  assert.equal(oauthReturnError(new URL('https://app.test/?code=valid-pkce')), false);
+  assert.equal(oauthReturnError(new URL('https://app.test/')), false);
+  assert.equal(stripOAuthErrorParams(new URL('https://app.test/?error=access_denied&error_code=x&confirm=email')), '/?confirm=email');
   console.log('Auth: OTP contract, expiry, resend, 429, cooldown (email template intentionally excluded) passed.');
+  console.log('Auth OAuth: provider detection (no broken buttons), settings failure, error-return cleanup passed.');
 })().catch(error => {console.error(error); process.exitCode = 1;});
