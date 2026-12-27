@@ -18,7 +18,7 @@ Deno.serve(async(req:Request)=>{
     const {data:r,error:loadError}=await backend.rpc('tx_load_reservations');
     if(loadError)throw loadError;
     const s=r.state;
-    let user=s.users.find((u:Item)=>u.id===account.id)||{id:account.id,email:account.email,name:String(account.user_metadata?.name||'Usuario').slice(0,100),role:'pending',status:'pending'};
+    let user=s.users.find((u:Item)=>u.id===account.id)||{id:account.id,email:account.email,name:String(account.user_metadata?.name||account.user_metadata?.full_name||'Usuario').slice(0,100),role:'pending',status:'pending'};
     // Email comes from verified Auth identity; metadata is used only as display text.
     const canSetup=!r.initialized&&!!r.owner_email&&account.email?.toLowerCase()===r.owner_email.toLowerCase();
     const path=new URL(req.url).pathname.split('/taximes-api/')[1]||'';

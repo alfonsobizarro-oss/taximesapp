@@ -2,17 +2,29 @@
 import {useEffect, useRef, useState} from 'react';
 import type {Session} from '@supabase/supabase-js';
 import {supabase} from '@/lib/supabase-client';
+import {supabaseUrl, supabaseKey} from '@/lib/supabase-config';
+import {fetchEnabledOAuthProviders, oauthReturnError, stripOAuthErrorParams, type OAuthProvider} from '@/lib/oauth-providers';
 import {confirmRegistration, resendRegistration, expiredEmailLink, isRateLimited, cooldownSeconds, EMAIL_COOLDOWN_KEY, EMAIL_COOLDOWN_MS, type AuthFailure} from '@/lib/registration';
 import Workspace from './workspace';
 import {NewYearGarland,NewYearGreeting,NewYearBadge} from './season';
 
 type Mode = 'login' | 'register' | 'confirm' | 'reset' | 'password';
 
+function GoogleIcon() {
+  return <svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/><path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/><path fill="#4CAF50" d="M24 44c5.166 0 9.86-2 13.409-5.192l-6.19-5.238C29.211 35.091 26.715 36 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/><path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303c-.792 2.237-2.231 4.166-4.087 5.571.001-.001.002-.001.003-.002l6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/></svg>;
+}
+
+function AppleIcon() {
+  return <svg width="20" height="24" viewBox="0 0 384 512" aria-hidden="true" focusable="false"><path fill="currentColor" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 20.3-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg>;
+}
+
 export default function AuthGate() {
   const [session, setSession] = useState<Session | null>(null), [ready, setReady] = useState(false);
   const [mode, setMode] = useState<Mode>('login');
   const [email, setEmail] = useState(''), [password, setPassword] = useState(''), [name, setName] = useState(''), [code, setCode] = useState('');
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [message, setMessage] = useState(''), [lang, setLang] = useState('es');
+  // Only providers Supabase reports as enabled get a button (see lib/oauth-providers.ts).
+  const [oauthProviders, setOauthProviders] = useState<OAuthProvider[]>([]), [oauthBusy, setOauthBusy] = useState<OAuthProvider | null>(null);
   const [wait, setWait] = useState(0);
   const requestInFlight = useRef(false), sendAfter = useRef(0);
   const t = (es: string, ca: string) => lang === 'ca' ? ca : es;
@@ -35,10 +47,16 @@ export default function AuthGate() {
     if (expiredEmailLink(url)) {
       setMode('confirm');
       setError(language === 'ca' ? 'L’enllaç ja no és vàlid. Introdueix el correu i demana un codi nou.' : 'El enlace ya no es válido. Introduce tu correo y solicita un código nuevo.');
-      for (const key of ['error', 'error_code', 'error_description']) url.searchParams.delete(key);
-      url.hash = '';
-      window.history.replaceState(null, '', url.pathname + url.search);
+      window.history.replaceState(null, '', stripOAuthErrorParams(url));
+    } else if (oauthReturnError(url)) {
+      // Failed/cancelled Google or Apple return. A successful return carries
+      // ?code= instead, which supabase-js exchanges itself (PKCE); leave it.
+      setError(language === 'ca' ? 'No s’ha pogut completar l’accés amb Google o Apple. Torna-ho a provar o entra amb el correu i la contrasenya.' : 'No se ha podido completar el acceso con Google o Apple. Inténtalo de nuevo o entra con tu correo y contraseña.');
+      window.history.replaceState(null, '', stripOAuthErrorParams(url));
     }
+    // Show Google/Apple buttons only for providers enabled in Supabase.
+    // On any failure this stays empty and email/password access is untouched.
+    fetchEnabledOAuthProviders(supabaseUrl, supabaseKey).then(providers => {if (providers.length) setOauthProviders(providers);});
     const client = supabase();
     const {data: {subscription}} = client.auth.onAuthStateChange((event, next) => {
       setSession(next); setReady(true);
@@ -73,6 +91,21 @@ export default function AuthGate() {
     if (isRateLimited(e)) return t('Se ha alcanzado el límite de intentos o correos. Espera antes de volver a probar; el límite del proveedor puede durar más que la cuenta atrás. Si persiste, contacta con administración.', 'S’ha arribat al límit d’intents o correus. Espera abans de tornar-ho a provar; el límit del proveïdor pot durar més que el compte enrere. Si persisteix, contacta amb administració.');
     if (e.code === 'email_address_not_authorized' || /sending emails|not authorized/i.test(e.message || '')) return t('El envío de correos todavía no está configurado. Contacta con administración.', 'L’enviament de correus encara no està configurat. Contacta amb administració.');
     return t('No se ha podido completar la solicitud. Comprueba los datos o contacta con administración.', 'No s’ha pogut completar la sol·licitud. Comprova les dades o contacta amb administració.');
+  }
+  async function signInWithProvider(provider: OAuthProvider) {
+    if (requestInFlight.current) return;
+    requestInFlight.current = true; setBusy(true); setOauthBusy(provider); setError(''); setMessage('');
+    try {
+      const {error} = await supabase().auth.signInWithOAuth({provider, options: {redirectTo: window.location.origin + '/'}});
+      if (error) throw error;
+      // On success the browser leaves for Google/Apple and returns with
+      // ?code=, which supabase-js exchanges (PKCE). Keep busy until then.
+    } catch {
+      requestInFlight.current = false; setBusy(false); setOauthBusy(null);
+      setError(provider === 'google'
+        ? t('No se ha podido iniciar el acceso con Google. Inténtalo de nuevo o entra con tu correo y contraseña.', 'No s’ha pogut iniciar l’accés amb Google. Torna-ho a provar o entra amb el correu i la contrasenya.')
+        : t('No se ha podido iniciar el acceso con Apple. Inténtalo de nuevo o entra con tu correo y contraseña.', 'No s’ha pogut iniciar l’accés amb Apple. Torna-ho a provar o entra amb el correu i la contrasenya.'));
+    }
   }
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -140,6 +173,14 @@ export default function AuthGate() {
         {mode === 'confirm' && <button type="submit" name="resend" className="secondary" disabled={busy || wait > 0}>{t('Enviar un código nuevo', 'Envia un codi nou')}</button>}
         {wait > 0 && ['register', 'confirm', 'reset'].includes(mode) && <small>{t(`Podrás solicitar otro correo en ${wait} s.`, `Podràs demanar un altre correu en ${wait} s.`)}</small>}
       </form>
+      {(mode === 'login' || mode === 'register') && oauthProviders.length > 0 && <div className="oauth-access">
+        <div className="oauth-divider" aria-hidden="true"><span>{t('o', 'o')}</span></div>
+        {oauthProviders.map(provider => <button key={provider} type="button" className="oauth-button" disabled={busy} onClick={() => signInWithProvider(provider)}>
+          {provider === 'google' ? <GoogleIcon/> : <AppleIcon/>}
+          <span>{oauthBusy === provider ? t('Un momento…', 'Un moment…') : provider === 'google' ? t('Continuar con Google', 'Continua amb Google') : t('Continuar con Apple', 'Continua amb Apple')}</span>
+        </button>)}
+        <small className="oauth-note">{t('Con Google o Apple también hace falta la aprobación de administración: una cuenta nueva queda pendiente, sin permisos, hasta que se apruebe y se vincule a la flota.', 'Amb Google o Apple també cal l’aprovació d’administració: un compte nou queda pendent, sense permisos, fins que s’aprovi i es vinculi a la flota.')}</small>
+      </div>}
       <div className="auth-links">{mode === 'login' ? <><button disabled={busy} onClick={() => change('reset')}>{t('He olvidado mi contraseña', 'He oblidat la contrasenya')}</button><button disabled={busy} onClick={() => change('register')}>{t('Soy nuevo · Crear cuenta', 'Soc nou · Crea un compte')}</button><button disabled={busy} onClick={() => change('confirm')}>{t('Tengo un código · Confirmar correo', 'Tinc un codi · Confirma el correu')}</button></> : <button disabled={busy} onClick={() => change('login')}>{t('Volver al inicio de sesión', 'Torna a l’inici de sessió')}</button>}</div>
     </div>
   </main>;
