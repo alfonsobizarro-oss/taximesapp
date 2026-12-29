@@ -66,12 +66,38 @@ export default function AuthGate() {
     // Red de seguridad (2026-12-29): si recuperar la sesión se cuelga, a los
     // 8 s se muestra la pantalla de acceso en vez de «Conectando…» eterno.
     const readyTimer = window.setTimeout(() => {if (active) setReady(true);}, 8000);
+    function clearStoredSession() {
+      try {
+        const borrar: string[] = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && (k.indexOf('sb-') === 0 || k.indexOf('supabase') !== -1)) borrar.push(k);
+        }
+        borrar.forEach(k => localStorage.removeItem(k));
+      } catch {}
+    }
     client.auth.getSession().then(({data, error}) => {
       if (!active) return;
-      if (error) setError(language === 'ca' ? 'No s’ha pogut recuperar la sessió. Torna a entrar.' : 'No se ha podido recuperar la sesión. Vuelve a entrar.');
-      setSession(data.session); setReady(true);
-    }).catch(() => {if (active) setReady(true);});
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => {});
+      const s = data.session;
+      if (error || (s && (!s.access_token || !s.user || !s.user.id))) {
+        // Sesión local corrupta: se descarta y se muestra el acceso, sin bucle.
+        clearStoredSession();
+        setSession(null);
+        setError(language === 'ca' ? 'S’ha restablert la sessió guardada. Torna a entrar.' : 'Se ha restablecido la sesión guardada. Vuelve a entrar.');
+      } else setSession(s);
+      setReady(true);
+    }).catch(() => {if (active) {clearStoredSession(); setSession(null); setReady(true);}});
+    // 2026-12-29: SW en pausa (kill switch v10 en /sw.js). No registrar:
+    // desregistrar cualquier SW anterior y borrar sus cachés para que los
+    // clientes rotos por la v8 entren limpios. Push queda en pausa.
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations()
+        .then(regs => Promise.all(regs.map(r => r.unregister())))
+        .catch(() => {});
+      if (window.caches) caches.keys()
+        .then(keys => Promise.all(keys.filter(k => k.indexOf('taximes-') === 0).map(k => caches.delete(k))))
+        .catch(() => {});
+    }
     return () => {active = false; subscription.unsubscribe(); window.clearInterval(timer); window.clearTimeout(readyTimer); window.removeEventListener('storage', refreshCooldown);};
   }, []);
 

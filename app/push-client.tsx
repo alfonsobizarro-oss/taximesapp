@@ -79,8 +79,8 @@ export function PushClient({lang, busy, act, pushSubscriptions}: {
       if (active && 'Notification' in window) setPermission(Notification.permission);
       if (ok) {
         try {
-          const registration = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
-          const subscription = await registration.pushManager.getSubscription();
+          const registration = await navigator.serviceWorker.getRegistration('/sw.js');
+          const subscription = registration ? await registration.pushManager.getSubscription() : null;
           if (active && subscription) {
             setEndpoint(subscription.endpoint);
             // Resincroniza: si este móvil está suscrito pero el servidor no
@@ -146,6 +146,11 @@ export function PushClient({lang, busy, act, pushSubscriptions}: {
       ));
       return;
     }
+    // 2026-12-29: avisos push en pausa mientras el SW es el kill switch v10
+    // que desregistra clientes rotos; registrarlo aquí lo reactivaría.
+    setMessage(t('Los avisos push están en pausa unos días por una reparación de la app. Los avisos internos de la campana siguen funcionando.',
+      'Els avisos push estan en pausa uns dies per una reparació de l’app. Els avisos interns de la campaneta continuen funcionant.'));
+    return;
     setWorking(true);
     try {
       const permission = await Notification.requestPermission();

@@ -10,7 +10,13 @@ let client:ReturnType<typeof createClient>|undefined;
 // o entra, o muestra el acceso/error con reintento.
 export function supabase(){return client??=createClient(supabaseUrl,supabaseKey,{auth:{flowType:'pkce',lock:async(_name:string,_acquireTimeout:number,fn:()=>Promise<any>)=>fn()},global:{fetch:(input:any,init:any={})=>fetch(input,{...init,signal:init.signal??AbortSignal.timeout(20000)})}})}
 export async function apiFetch(path:string,init:RequestInit={}){
-  const {data:{session}}=await supabase().auth.getSession();
+  // getSession() sin límite podía dejar «Cargando…» eterno si la sesión
+  // local estaba corrupta/bloqueada: a los 8 s se sigue sin token y la
+  // pantalla de fallo ofrece reintentar, entrar o reparar (/rescate.html).
+  const session=await Promise.race([
+    supabase().auth.getSession().then(r=>r.data.session).catch(()=>null),
+    new Promise<null>(resolve=>setTimeout(()=>resolve(null),8000)),
+  ]);
   const headers=new Headers(init.headers);
   if(session)headers.set('Authorization','Bearer '+session.access_token);
   return fetch(path,{...init,headers,cache:'no-store',signal:init.signal??AbortSignal.timeout(20000)});

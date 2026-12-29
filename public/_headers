@@ -10,5 +10,7 @@
   Cache-Control: no-cache
 /reservas.html
   Cache-Control: no-cache
+/rescate.html
+  Cache-Control: no-cache
 /_next/static/*
   Cache-Control: public, max-age=31536000, immutable
