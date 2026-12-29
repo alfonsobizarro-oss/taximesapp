@@ -634,3 +634,22 @@ html[data-theme="dark"] .subscriber-card{background:#18141d;border-color:#493950
 html[data-theme="dark"] .subscriber-sheet{background:#18141d;color:#f5e7f6}
 html[data-theme="dark"] .subscriber-operative{background:#211826;border-color:#493950;color:#f0d0e8}
 html[data-theme="dark"] .subscribers-note,html[data-theme="dark"] .subscriber-operative-preview{color:#c4afcf}
+
+/* Identidad y disponibilidad en cabecera (2026-12-29) */
+.identity-chip{display:inline-flex;align-items:center;gap:9px;min-width:0}
+.identity-name{font-size:15px;font-weight:750;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+html[data-theme="light"] .identity-name{color:#19171f}
+.brand .identity-chip{flex-wrap:wrap}
+.brand .identity-name{color:#fff}
+html[data-theme="light"] .brand .identity-name{color:#19171f}
+.avail-pill{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:750;line-height:1;padding:7px 11px;border-radius:999px;border:1px solid transparent;white-space:nowrap}
+.avail-pill i{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.avail-pill.on{background:#e7f8ee;color:#137a3f;border-color:#bfe8cf}
+.avail-pill.on i{background:#22c55e;box-shadow:0 0 0 3px #22c55e33}
+.avail-pill.off{background:#f1f0f4;color:#6d6379;border-color:#ddd6e4}
+.avail-pill.off i{background:#9a93a8}
+button.avail-pill{cursor:pointer;min-height:32px}
+button.avail-pill:disabled{opacity:.6}
+@media(max-width:767px){.identity-name{max-width:110px;font-size:14px}.breadcrumb-title{display:none}.breadcrumb{gap:8px}.top-actions{gap:12px}}
+.breadcrumb>.identity-chip{display:inline-flex!important}
+@media(max-width:767px){.breadcrumb>svg{display:none}}
