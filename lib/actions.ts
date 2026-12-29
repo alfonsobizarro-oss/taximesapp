@@ -11,9 +11,9 @@ const files=(f:any)=>{if(f==null)return[];if(!Array.isArray(f)||f.length>5)throw
 if(a.type==='register'){if(u.status==='active')throw Error('Tu acceso ya está aprobado.');if(u.status==='blocked')throw Error('Tu acceso está desactivado.');u.name=text(a.name,100);u.phone=String(a.phone||'').slice(0,30);u.status='pending';u.role='pending';delete u.reservationTypes;delete u.memberId;delete u.centralId;delete u.centralName;if(!s.users.some(x=>x.id===u.id))s.users.push(u);notify('Nueva solicitud de acceso: '+u.name,'admins','users');return}
 if(u.status!=='active')throw Error('Tu acceso está pendiente de aprobación.');
 if(!['root','admin','delegate','reservation','central'].includes(u.role))throw Error('Perfil pendiente de asignación.');
-if(u.role==='central'&&!['chat.send','central.availability','presence.ping','notification.read','push.subscribe','push.unsubscribe','push.test'].includes(a.type))throw Error('Tu acceso está limitado a Comunicación con la central.');
+if(u.role==='central'&&!['chat.send','central.availability','user.presence','presence.ping','notification.read','push.subscribe','push.unsubscribe','push.test'].includes(a.type))throw Error('Tu acceso está limitado a Comunicación con la central.');
 const reservations=applyReservations(s,u,a);if(reservations!==null)return reservations;
-if(isReservationUser(u)&&!['notification.read','location.share','location.update','push.subscribe','push.unsubscribe','push.test'].includes(a.type))throw Error('Tu acceso está limitado a reservas.');
+if(isReservationUser(u)&&!['user.presence','notification.read','location.share','location.update','push.subscribe','push.unsubscribe','push.test'].includes(a.type))throw Error('Tu acceso está limitado a reservas.');
 const coordination=applyCoordination(s,u,a);if(coordination!==null)return coordination;
 switch(a.type){
 case 'restriction.save': {
@@ -83,7 +83,8 @@ if(u.role==='central')throw Error('Solo puedes hablar en los canales de centrale
 if(channel!=='general'&&channel!==u.id&&!isAdmin(u))throw Error('Conversación privada.');if(channel!=='general'&&!s.users.some(x=>x.id===channel))throw Error('Destinatario no válido.');
 s.messages.push({id:id(),channel,author:u.id,authorName:u.name,text:String(a.text||'').trim().slice(0,5000),created:now,files:files(a.files)});if(channel==='general')notify('Mensaje en el chat general','all','chat');else{notify('Nuevo mensaje privado',isAdmin(u)?channel:'admins','chat')}break}
 case 'presence.ping': {u.lastSeenAt=now;break}
-case 'central.availability': {if(u.role!=='central')throw Error('Solo una central puede cambiar su disponibilidad.');const central=(s.centrals||[]).find(c=>c.id===u.centralId&&c.status==='active');if(!central)throw Error('Tu central no está autorizada.');if(typeof a.available!=='boolean')throw Error('Indica si la central está disponible.');central.available=a.available;central.updated=now;central.updatedBy=u.id;notify(central.name+(a.available?' está disponible':' ya no está disponible'),'delegates','centrals');break}
+case 'user.presence': {if(!['available','busy','off'].includes(a.status))throw Error('Elige Disponible, Ocupado o Fuera de servicio.');u.presenceStatus=a.status;u.presenceUpdatedAt=now;if(u.role==='delegate'){u.onDuty24h=a.status!=='off';u.onDutyUpdatedAt=now;u.onDutyUpdatedBy=u.id}if(u.role==='central'){const central=(s.centrals||[]).find(c=>c.id===u.centralId&&c.status==='active');if(central){central.available=a.status!=='off';central.presenceStatus=a.status;central.updated=now;central.updatedBy=u.id}}break}
+case 'central.availability': {if(u.role!=='central')throw Error('Solo una central puede cambiar su disponibilidad.');const central=(s.centrals||[]).find(c=>c.id===u.centralId&&c.status==='active');if(!central)throw Error('Tu central no está autorizada.');if(typeof a.available!=='boolean')throw Error('Indica si la central está disponible.');central.available=a.available;central.presenceStatus=a.available?'available':'off';u.presenceStatus=central.presenceStatus;u.presenceUpdatedAt=now;central.updated=now;central.updatedBy=u.id;notify(central.name+(a.available?' está disponible':' ya no está disponible'),'delegates','centrals');break}
 case 'central.save': {admin();s.centrals||=[];const name=text(a.name,100);if(!['active','blocked'].includes(a.status))throw Error('Estado de central no válido.');
 if(s.centrals.some(c=>c.id!==a.id&&c.name.trim().toLowerCase()===name.toLowerCase()))throw Error('Ya existe una central con ese nombre.');
 let central=a.id?find(s.centrals,a.id):null;
@@ -113,7 +114,7 @@ const v=find(s.users,a.userId||u.id);
 if(v.id!==u.id&&!isAdmin(u))throw Error('Solo puedes cambiar tu propia disponibilidad.');
 if(v.role!=='delegate'||v.status!=='active')throw Error('La disponibilidad 24 h es para delegados activos.');
 if(typeof a.onDuty!=='boolean')throw Error('Indica si está de servicio o fuera de servicio.');
-v.onDuty24h=a.onDuty;v.onDutyUpdatedAt=now;v.onDutyUpdatedBy=u.id;
+v.onDuty24h=a.onDuty;v.presenceStatus=a.onDuty?'available':'off';v.presenceUpdatedAt=now;v.onDutyUpdatedAt=now;v.onDutyUpdatedBy=u.id;
 notify(v.name+(a.onDuty?' está de servicio (24 h)':' está fuera de servicio'),'admins','home');break
 }
 case 'user.update': {
