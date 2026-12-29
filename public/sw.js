@@ -14,7 +14,7 @@
  */
 'use strict';
 
-var CACHE_VERSION = 'taximes-shell-v8-2026-12-29';
+var CACHE_VERSION = 'taximes-shell-v9-2026-12-29';
 var SHELL_ASSETS = [
   '/manifest.webmanifest',
   '/icon-192.png',
@@ -71,12 +71,16 @@ self.addEventListener('fetch', function (event) {
   if (url.pathname.indexOf('/api/') === 0) return; // Datos privados: nunca caché.
 
   if (request.mode === 'navigate') {
-    // Network-first y sin caché HTTP: el HTML nunca sale de una copia vieja
-    // que apunte a chunks con hash de un despliegue anterior (esa mezcla es
-    // la pantalla «This page couldn't load» en el iPhone). Offline solo como
-    // último recurso.
+    // Network-first: el HTML nunca sale de una copia vieja que apunte a
+    // chunks con hash de un despliegue anterior (el servidor ya manda
+    // Cache-Control: no-cache en el HTML). OJO: nada de pasar init a fetch()
+    // con una petición navigate: construir ese Request lanza TypeError
+    // («Cannot construct a Request with a Request whose mode is 'navigate'
+    // and a non-empty RequestInit») y la navegación muere en la pantalla
+    // «This page couldn't load» — fue el fallo de la v8 en el iPhone.
+    // Offline solo como último recurso.
     event.respondWith(
-      fetch(request, { cache: 'no-store' }).catch(function () { return offlinePage(); })
+      fetch(request).catch(function () { return offlinePage(); })
     );
     return;
   }
