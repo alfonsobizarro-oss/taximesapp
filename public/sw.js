@@ -14,7 +14,7 @@
  */
 'use strict';
 
-var CACHE_VERSION = 'taximes-shell-v7-2026-12-29';
+var CACHE_VERSION = 'taximes-shell-v8-2026-12-29';
 var SHELL_ASSETS = [
   '/manifest.webmanifest',
   '/icon-192.png',
@@ -71,8 +71,38 @@ self.addEventListener('fetch', function (event) {
   if (url.pathname.indexOf('/api/') === 0) return; // Datos privados: nunca caché.
 
   if (request.mode === 'navigate') {
-    // Network-first: la app siempre fresca; offline solo como último recurso.
-    event.respondWith(fetch(request).catch(function () { return offlinePage(); }));
+    // Network-first y sin caché HTTP: el HTML nunca sale de una copia vieja
+    // que apunte a chunks con hash de un despliegue anterior (esa mezcla es
+    // la pantalla «This page couldn't load» en el iPhone). Offline solo como
+    // último recurso.
+    event.respondWith(
+      fetch(request, { cache: 'no-store' }).catch(function () { return offlinePage(); })
+    );
+    return;
+  }
+
+  if (url.pathname.indexOf('/_next/static/') === 0) {
+    // Chunks con hash: inmutables, los cachea el navegador por HTTP
+    // (max-age largo + immutable), aquí no guardamos copia. Si el servidor
+    // ya no tiene ese hash (página de la versión anterior reanudada tras un
+    // despliegue), avisamos a la ventana para que se autorrecupere recargando
+    // una vez, en vez de quedarse en la pantalla de error.
+    event.respondWith(
+      fetch(request).then(function (response) {
+        if (response && (response.status === 404 || response.status === 410)) {
+          event.waitUntil(
+            self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+              .then(function (clients) {
+                clients.forEach(function (client) {
+                  client.postMessage({ type: 'taximes:chunk-missing', url: url.pathname });
+                });
+              })
+              .catch(function () {})
+          );
+        }
+        return response;
+      })
+    );
     return;
   }
 

@@ -71,7 +71,7 @@ export default function AuthGate() {
       if (error) setError(language === 'ca' ? 'No s’ha pogut recuperar la sessió. Torna a entrar.' : 'No se ha podido recuperar la sesión. Vuelve a entrar.');
       setSession(data.session); setReady(true);
     }).catch(() => {if (active) setReady(true);});
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => {});
     return () => {active = false; subscription.unsubscribe(); window.clearInterval(timer); window.clearTimeout(readyTimer); window.removeEventListener('storage', refreshCooldown);};
   }, []);
 

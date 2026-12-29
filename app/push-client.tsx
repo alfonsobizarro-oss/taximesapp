@@ -79,7 +79,7 @@ export function PushClient({lang, busy, act, pushSubscriptions}: {
       if (active && 'Notification' in window) setPermission(Notification.permission);
       if (ok) {
         try {
-          const registration = await navigator.serviceWorker.register('/sw.js');
+          const registration = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
           const subscription = await registration.pushManager.getSubscription();
           if (active && subscription) {
             setEndpoint(subscription.endpoint);
@@ -157,7 +157,7 @@ export function PushClient({lang, busy, act, pushSubscriptions}: {
         ));
         return;
       }
-      const registration = await navigator.serviceWorker.register('/sw.js');
+      const registration = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
       await navigator.serviceWorker.ready;
       const subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,

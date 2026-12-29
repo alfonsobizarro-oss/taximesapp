@@ -1,0 +1,14 @@
+# Staff Taximés — cabeceras de caché para assets estáticos (Workers).
+# El HTML y el service worker nunca deben servirse de una copia vieja: si el
+# HTML apunta a chunks con hash de un despliegue anterior, la app cae en la
+# pantalla de error de carga. Los chunks con hash sí son inmutables.
+/sw.js
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache
+/privacidad.html
+  Cache-Control: no-cache
+/reservas.html
+  Cache-Control: no-cache
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
