@@ -605,3 +605,32 @@ html[data-theme="dark"] .auth-page .welcome-card{background:#14101d;color:#f5edf
 html[data-theme="dark"] .oauth-button{color:#f5edf9;background:linear-gradient(#1d1628,#1d1628) padding-box,var(--brand-gradient) border-box}
 html[data-theme="dark"] .oauth-note{color:#b8a6c4}
 html[data-theme="dark"] .oauth-divider{color:#b8a6c4}
+
+/* Abonados (2026-12-29): tarjetas grandes, degradado lila-azul corporativo. */
+.subscribers-note{display:flex;align-items:center;gap:9px;font-size:14px;color:#6d6379;margin:0 0 18px}
+.subscriber-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px}
+.subscriber-card{display:flex;flex-direction:column;gap:12px;text-align:left;background:#fff;border:1px solid #e2d9ea;border-top:5px solid #7b2ff7;border-radius:14px;padding:18px;cursor:pointer;box-shadow:0 3px 10px rgba(38,20,54,.06);color:inherit;font:inherit}
+.subscriber-card:hover{border-color:#d949a0;box-shadow:0 8px 22px rgba(162,0,97,.13)}
+.subscriber-card:focus-visible{outline:3px solid #00a8c8;outline-offset:2px}
+.subscriber-card-top{display:flex;align-items:center;gap:14px}
+.subscriber-card-top>svg:last-child{margin-left:auto;color:#9a8cab}
+.subscriber-icon{width:56px;height:56px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border-radius:16px;color:#fff;background:linear-gradient(135deg,#7b2ff7,#d949a0 55%,#00a8c8)}
+.subscriber-icon.big{width:72px;height:72px;border-radius:20px}
+.subscriber-number{display:grid;line-height:1.05}
+.subscriber-number small{font-size:11px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;color:#6d6379}
+.subscriber-number strong{font-size:32px;font-weight:850;letter-spacing:-1px;color:#a20061}
+.subscriber-name{font-size:19px;line-height:1.3}
+.subscriber-operative-preview{font-size:14px;line-height:1.6;color:#6d6379;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap}
+.subscriber-overlay{position:fixed;inset:0;z-index:80;background:rgba(24,10,38,.55);display:flex;align-items:flex-end;justify-content:center;padding:0}
+.subscriber-sheet{position:relative;background:#fff;width:min(640px,100%);max-height:92dvh;overflow:auto;border-radius:20px 20px 0 0;padding:28px 24px 34px;display:flex;flex-direction:column;gap:16px}
+.subscriber-sheet h2{font-size:28px;line-height:1.2}
+.subscriber-sheet h3{color:#a20061;text-transform:uppercase;letter-spacing:1.4px;font-size:13px}
+.subscriber-operative{font-size:17px;line-height:1.75;white-space:pre-wrap;color:#33263f;background:linear-gradient(160deg,#f7f0fd,#eef7fb);border:1px solid #e2d9ea;border-radius:14px;padding:18px}
+.subscriber-close{position:absolute;top:14px;right:14px;width:42px;height:42px;border-radius:50%;border:1px solid #e2d9ea;background:#fff;display:flex;align-items:center;justify-content:center;color:#6d6379}
+.secondary.danger{color:#b3261e;border-color:#f0c9c6}
+.primary.danger-solid{background:#b3261e;border-color:#b3261e}
+@media(min-width:700px){.subscriber-overlay{align-items:center;padding:24px}.subscriber-sheet{border-radius:20px}}
+html[data-theme="dark"] .subscriber-card{background:#18141d;border-color:#493950;box-shadow:none}
+html[data-theme="dark"] .subscriber-sheet{background:#18141d;color:#f5e7f6}
+html[data-theme="dark"] .subscriber-operative{background:#211826;border-color:#493950;color:#f0d0e8}
+html[data-theme="dark"] .subscribers-note,html[data-theme="dark"] .subscriber-operative-preview{color:#c4afcf}
