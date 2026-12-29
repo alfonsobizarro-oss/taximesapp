@@ -63,13 +63,16 @@ export default function AuthGate() {
       if (event === 'PASSWORD_RECOVERY') setMode('password');
     });
     let active = true;
+    // Red de seguridad (2026-12-29): si recuperar la sesión se cuelga, a los
+    // 8 s se muestra la pantalla de acceso en vez de «Conectando…» eterno.
+    const readyTimer = window.setTimeout(() => {if (active) setReady(true);}, 8000);
     client.auth.getSession().then(({data, error}) => {
       if (!active) return;
       if (error) setError(language === 'ca' ? 'No s’ha pogut recuperar la sessió. Torna a entrar.' : 'No se ha podido recuperar la sesión. Vuelve a entrar.');
       setSession(data.session); setReady(true);
     }).catch(() => {if (active) setReady(true);});
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
-    return () => {active = false; subscription.unsubscribe(); window.clearInterval(timer); window.removeEventListener('storage', refreshCooldown);};
+    return () => {active = false; subscription.unsubscribe(); window.clearInterval(timer); window.clearTimeout(readyTimer); window.removeEventListener('storage', refreshCooldown);};
   }, []);
 
   function change(next: Mode) {setMode(next); setError(''); setMessage(''); setPassword(''); setCode('');}
