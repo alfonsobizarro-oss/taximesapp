@@ -7,7 +7,11 @@ import {sendPushForNewNotifications} from './push.ts';
 const backend=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false,autoRefreshToken:false}});
 const json=(value:Record<string,unknown>,status=200)=>Response.json({...value,capabilities:{coordinationV1:true,reservationsV1:true,reservationChangesV1:true},serverTime:new Date().toISOString()},{status,headers:{'Cache-Control':'private, no-store'}});
 const has=(files:Item[],id:string)=>files?.some(f=>f.id===id);
-Deno.serve(async(req:Request)=>{
+// CORS (2026-12-29): la app también se sirve desde un origen limpio de
+// emergencia; el cliente llama directo a esta función con Bearer+apikey.
+const ALLOWED_ORIGINS=new Set(['https://taximesapp.taximes.workers.dev','https://alfonsobizarro-oss.github.io','https://nraqlebivwcgsgtveenz.supabase.co','http://localhost:5173','http://127.0.0.1:5173']);
+const corsHeaders=(req:Request)=>{const origin=req.headers.get('origin')||'';return ALLOWED_ORIGINS.has(origin)?{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info','Access-Control-Max-Age':'86400','Vary':'Origin'}:{};};
+const handler=async(req:Request)=>{
   try{
     const token=req.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1];
     if(!token)return json({error:'Inicia sesión para acceder.'},401);
@@ -124,4 +128,11 @@ Deno.serve(async(req:Request)=>{
     console.error('Taximes operation failed', (error as {code?:string})?.code||'unknown');
     return json({error:'No se pudo completar la operación. Vuelve a intentarlo.'},503);
   }
+};
+Deno.serve(async(req:Request)=>{
+  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:corsHeaders(req)});
+  const res=await handler(req);
+  const headers=new Headers(res.headers);
+  for(const [k,v] of Object.entries(corsHeaders(req)))headers.set(k,v);
+  return new Response(res.body,{status:res.status,statusText:res.statusText,headers});
 });

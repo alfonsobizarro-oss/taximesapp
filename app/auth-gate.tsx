@@ -125,7 +125,7 @@ export default function AuthGate() {
     if (requestInFlight.current) return;
     requestInFlight.current = true; setBusy(true); setOauthBusy(provider); setError(''); setMessage('');
     try {
-      const {error} = await supabase().auth.signInWithOAuth({provider, options: {redirectTo: window.location.origin + '/'}});
+      const {error} = await supabase().auth.signInWithOAuth({provider, options: {redirectTo: window.location.origin + window.location.pathname}});
       if (error) throw error;
       // On success the browser leaves for Google/Apple and returns with
       // ?code=, which supabase-js exchanges (PKCE). Keep busy until then.
@@ -166,7 +166,7 @@ export default function AuthGate() {
           setMessage(t('Introduce el código enviado a tu correo. Si ya tenías una cuenta confirmada, vuelve al inicio de sesión. El acceso requiere la aprobación de administración.', 'Introdueix el codi enviat al correu. Si ja tenies un compte confirmat, torna a l’inici de sessió. L’accés requereix l’aprovació d’administració.'));
         }
       } else if (mode === 'reset') {
-        const {error} = await auth.resetPasswordForEmail(email.trim(), {redirectTo: window.location.origin + '/'});
+        const {error} = await auth.resetPasswordForEmail(email.trim(), {redirectTo: window.location.origin + window.location.pathname});
         if (error) throw error;
         pauseEmail();
         setMessage(t('Si el correo corresponde a una cuenta, recibirás las instrucciones de recuperación.', 'Si el correu correspon a un compte, rebràs les instruccions de recuperació.'));

@@ -19,5 +19,10 @@ export async function apiFetch(path:string,init:RequestInit={}){
   ]);
   const headers=new Headers(init.headers);
   if(session)headers.set('Authorization','Bearer '+session.access_token);
-  return fetch(path,{...init,headers,cache:'no-store',signal:init.signal??AbortSignal.timeout(20000)});
+  headers.set('apikey',supabaseKey);
+  // Directo a la Edge Function (con CORS) en vez de /api/* del propio
+  // origen: así la misma app funciona servida desde un origen limpio de
+  // emergencia si el principal queda envenenado por un service worker.
+  const target=supabaseUrl+'/functions/v1/taximes-api'+path.replace(/^\/api/,'');
+  return fetch(target,{...init,headers,cache:'no-store',signal:init.signal??AbortSignal.timeout(20000)});
 }
