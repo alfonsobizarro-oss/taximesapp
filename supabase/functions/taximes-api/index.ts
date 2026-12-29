@@ -12,6 +12,12 @@ const has=(files:Item[],id:string)=>files?.some(f=>f.id===id);
 const ALLOWED_ORIGINS=new Set(['https://taximesapp.taximes.workers.dev','https://alfonsobizarro-oss.github.io','https://nraqlebivwcgsgtveenz.supabase.co','http://localhost:5173','http://127.0.0.1:5173']);
 const corsHeaders=(req:Request)=>{const origin=req.headers.get('origin')||'';return ALLOWED_ORIGINS.has(origin)?{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info','Access-Control-Max-Age':'86400','Vary':'Origin'}:{};};
 const handler=async(req:Request)=>{
+  // Registro de errores de cliente (2026-12-29): sin auth, solo log truncado,
+  // para diagnosticar móviles donde la app no carga sin acceso a consola.
+  if(new URL(req.url).pathname.endsWith('/client-error')&&req.method==='POST'){
+    try{const raw=(await req.text()).slice(0,4000);console.error('CLIENT-ERROR',raw)}catch{}
+    return new Response(null,{status:204});
+  }
   try{
     const token=req.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1];
     if(!token)return json({error:'Inicia sesión para acceder.'},401);

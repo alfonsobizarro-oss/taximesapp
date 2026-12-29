@@ -6,6 +6,8 @@ export default defineConfig(async () => {
   process.env.WRANGLER_SEND_METRICS ??= "false";
   const { cloudflare } = await import("@cloudflare/vite-plugin");
   return {
+    // Safari/iOS antiguos del equipo: nada de sintaxis posterior a Safari 15.
+    build: { target: 'safari15' },
     plugins: [vinext(), cloudflare({
       viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] },
       inspectorPort: false,
