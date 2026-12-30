@@ -674,3 +674,19 @@ html[data-theme="dark"] .presence-menu{background:#241a30;color:#fff;border-colo
 html[data-theme="dark"] .presence-option.selected{background:#3a2750}
 .breadcrumb .presence-menu{left:auto;right:0}
 @media(max-width:767px){.presence-menu{left:auto;right:0}}
+
+/* Estrellas de delegados */
+.identity-stars{display:inline-flex;align-items:center;gap:3px;font-weight:700;font-size:.85em;background:linear-gradient(135deg,#f59e0b,#f97316);color:#fff;border-radius:999px;padding:2px 9px}
+.stars-hero{display:flex;gap:16px;align-items:flex-start;margin-bottom:18px}
+.stars-hero-icon{display:grid;place-items:center;width:64px;height:64px;border-radius:18px;color:#fff;background:linear-gradient(135deg,#7c3aed,#db2777 55%,#0ea5e9);flex:none}
+.stars-rules{line-height:1.7}
+.stars-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px}
+.stars-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.stars-list li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--muted,#f4f4f5)}
+.stars-list li.me{outline:2px solid #f59e0b}
+.stars-pos{font-weight:800;min-width:30px;text-align:center}
+.stars-name{flex:1;display:grid}
+.stars-count{font-weight:800;font-size:1.05em}
+.stars-admin{margin-top:18px}
+.stars-form{display:grid;gap:12px;max-width:480px}
+.stars-adjustments{line-height:1.7}
