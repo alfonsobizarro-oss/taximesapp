@@ -109,6 +109,34 @@ notify('Central '+(a.status==='active'?'autorizada':'desactivada')+': '+name,'de
 case 'star.adjust': {admin();s.starAdjustments||=[];const v=find(s.users,a.userId);if(v.role!=='delegate')throw Error('Las estrellas son para delegados.');const delta=Number(a.delta);if(!Number.isInteger(delta)||delta>=-0||delta<-50)throw Error('Indica cuántas estrellas se quitan (número negativo).');const reason=text(a.reason,300);const adj={id:id(),userId:v.id,name:v.name,date:madridDay(),delta,reason,created:now,author:u.id,authorName:u.name};s.starAdjustments.unshift(adj);s.starAdjustments=s.starAdjustments.slice(0,2000);notify('Estrellas ajustadas: '+v.name+' '+delta+' · '+reason,'admins','stars');break}
 case 'subscriber.save': {admin();s.subscribers||=[];const number=text(a.number,40);const name=text(a.name,160);const operative=text(a.operative,10000);if(s.subscribers.some(x=>x.id!==a.id&&String(x.number).trim().toLowerCase()===number.toLowerCase()))throw Error('Ya existe un abonado con ese número.');let v=a.id?find(s.subscribers,a.id):null;if(v){v.number=number;v.name=name;v.operative=operative;v.updated=now;v.updatedBy=u.id;v.updatedByName=u.name}else{v={id:id(),number,name,operative,created:now,createdBy:u.id,createdByName:u.name,updated:now,updatedBy:u.id,updatedByName:u.name};s.subscribers.unshift(v)}notify('Abonado '+(a.id?'actualizado':'nuevo')+': '+number+' · '+name,'all','subscribers');break}
 case 'subscriber.delete': {admin();s.subscribers||=[];const v=find(s.subscribers,a.id);s.subscribers=s.subscribers.filter(x=>x.id!==v.id);notify('Abonado eliminado: '+v.number+' · '+v.name,'all','subscribers');break}
+// Contabilidad de servicios (2027-01-02): solo administración. Cada
+// servicio: fecha, nº de abonado, importe, peajes y descuento del 15%
+// si ese abonado lo tiene (configurable por abonado y por servicio).
+// Total = importe − descuento + peajes (los peajes no se descuentan).
+case 'accounting.save': {admin();s.accountingEntries||=[];
+const date=typeof a.date==='string'?a.date:'';
+if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||new Date(date+'T12:00:00Z').toISOString().slice(0,10)!==date)throw Error('Indica la fecha del servicio.');
+const subscriberNumber=text(a.subscriberNumber,40);
+const money=(v:any,label:string)=>{const n=Number(v);if(!Number.isFinite(n)||n<0||n>100000)throw Error('Revisa '+label+'.');return Math.round(n*100)/100};
+const amount=money(a.amount,'el importe del servicio');
+const tolls=money(a.tolls??0,'los peajes');
+const discountPercent=a.discountPercent===15||a.discount===true?15:0;
+const discountAmount=Math.round(amount*discountPercent)/100;
+const total=Math.round((amount-discountAmount+tolls)*100)/100;
+const known=(s.subscribers||[]).find(x=>String(x.number).trim().toLowerCase()===subscriberNumber.toLowerCase());
+const data={date,subscriberNumber,subscriberName:(typeof a.subscriberName==='string'&&a.subscriberName.trim()?a.subscriberName.trim().slice(0,160):known?.name||''),amount,tolls,discountPercent,discountAmount,total,note:typeof a.note==='string'?a.note.trim().slice(0,300):''};
+let v=a.id?find(s.accountingEntries,a.id):null;
+if(v){Object.assign(v,data,{updated:now,updatedBy:u.id,updatedByName:u.name})}
+else{v={id:id(),...data,created:now,createdBy:u.id,createdByName:u.name,updated:now,updatedBy:u.id,updatedByName:u.name};s.accountingEntries.unshift(v)}
+s.accountingEntries=s.accountingEntries.slice(0,20000);
+notify('Contabilidad: servicio abonado '+subscriberNumber+' · '+total.toFixed(2)+' €','admins','accounting');break}
+case 'accounting.delete': {admin();s.accountingEntries||=[];const v=find(s.accountingEntries,a.id);s.accountingEntries=s.accountingEntries.filter(x=>x.id!==v.id);notify('Contabilidad: servicio eliminado · abonado '+v.subscriberNumber,'admins','accounting');break}
+case 'accounting.discount.save': {admin();s.accountingDiscounts||=[];const subscriberNumber=text(a.subscriberNumber,40);
+if(s.accountingDiscounts.some(x=>String(x.subscriberNumber).trim().toLowerCase()===subscriberNumber.toLowerCase()))throw Error('Ese abonado ya tiene el 15% configurado.');
+const known=(s.subscribers||[]).find(x=>String(x.number).trim().toLowerCase()===subscriberNumber.toLowerCase());
+s.accountingDiscounts.unshift({id:id(),subscriberNumber,subscriberName:known?.name||'',percent:15,created:now,createdBy:u.id,createdByName:u.name});
+notify('Contabilidad: abonado '+subscriberNumber+' con descuento del 15%','admins','accounting');break}
+case 'accounting.discount.delete': {admin();s.accountingDiscounts||=[];const v=find(s.accountingDiscounts,a.id);s.accountingDiscounts=s.accountingDiscounts.filter(x=>x.id!==v.id);notify('Contabilidad: abonado '+v.subscriberNumber+' sin descuento del 15%','admins','accounting');break}
 case 'document.save': {admin();const title=text(a.title,160);let v=a.id?find(s.documents,a.id):null;const data={title,body:String(a.body||'').slice(0,20000),required:!!a.required,files:files(a.files),author:u.id,created:now,reads:[],version:v?v.version+1:1};if(!data.body.trim()&&!data.files.length)throw Error('Añade texto o un documento.');if(v)Object.assign(v,data);else s.documents.unshift({id:id(),...data});notify('Documento publicado: '+title,'admins','documents');break}
 case 'document.read':{admin();const v=find(s.documents,a.id);if(!v.reads.some((r:Item)=>r.userId===u.id))v.reads.push({userId:u.id,name:u.name,created:now,version:v.version});break}
 case 'poll.create': {admin();const options=Array.isArray(a.options)?a.options.map((x:any)=>text(x,150)):[];if(options.length<2||options.length>8||new Set(options).size!==options.length)throw Error('Introduce entre 2 y 8 opciones distintas.');if(!a.closes||Date.parse(a.closes)<=Date.now())throw Error('Selecciona una fecha futura.');s.polls.unshift({id:id(),title:text(a.title,160),options,anonymous:!!a.anonymous,closes:a.closes,votes:[],created:now});notify('Nueva encuesta: '+a.title,'admins','polls');break}

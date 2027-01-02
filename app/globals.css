@@ -690,3 +690,35 @@ html[data-theme="dark"] .presence-option.selected{background:#3a2750}
 .stars-admin{margin-top:18px}
 .stars-form{display:grid;gap:12px;max-width:480px}
 .stars-adjustments{line-height:1.7}
+
+/* Contabilidad de servicios (2027-01-02), solo administración */
+.accounting-toolbar{align-items:end;flex-wrap:wrap;gap:12px}
+.accounting-month{display:grid;gap:6px;font-weight:700}
+.accounting-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:18px 0}
+.accounting-summary small{display:block;text-transform:uppercase;letter-spacing:1.2px;font-weight:800}
+.accounting-summary strong{font-size:26px;letter-spacing:-.5px}
+.accounting-total{background:linear-gradient(145deg,#7b2ff7,#d949a0 60%,#00a8c8);color:#fff}
+.accounting-total small{color:#ffe9f6}
+.accounting-discounts{margin-bottom:18px;display:grid;gap:12px}
+.accounting-discounts h2{display:flex;align-items:center;gap:9px}
+.accounting-chips{display:flex;flex-wrap:wrap;gap:9px}
+.accounting-chip{display:inline-flex;align-items:center;gap:8px;padding:8px 8px 8px 14px;border-radius:999px;background:#f3eafd;border:1px solid #d9c6f5;font-weight:700}
+.accounting-chip button{width:28px;height:28px;border-radius:50%;border:0;background:#fff;display:grid;place-items:center;color:#a20061}
+.accounting-discount-form{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+.accounting-discount-form label{display:grid;gap:6px;font-weight:700}
+.accounting-by-subscriber{margin-bottom:18px}
+.accounting-table-wrap{overflow-x:auto}
+.accounting-table{width:100%;border-collapse:collapse;min-width:640px}
+.accounting-table th,.accounting-table td{padding:11px 10px;text-align:right;border-bottom:1px solid #eadff2;white-space:nowrap}
+.accounting-table th:first-child,.accounting-table td:first-child{text-align:left;white-space:normal}
+.accounting-table tfoot td{font-weight:850;border-top:2px solid #7b2ff7}
+.accounting-list{display:grid;gap:12px}
+.accounting-entry{display:flex;align-items:center;gap:16px;padding:16px 18px;flex-wrap:wrap}
+.accounting-entry-main{flex:1;min-width:230px;display:grid;gap:3px}
+.accounting-entry-total{font-size:24px;color:#a20061}
+.accounting-known{font-weight:800;color:#7b2ff7}
+.accounting-preview{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;background:linear-gradient(160deg,#f7f0fd,#eef7fb);border:1px solid #e2d9ea;border-radius:14px;padding:15px 17px}
+.accounting-preview strong{font-size:21px;color:#a20061;margin-left:auto}
+html[data-theme="dark"] .accounting-chip{background:#2a1d3d;border-color:#493950}
+html[data-theme="dark"] .accounting-preview{background:#211826;border-color:#493950}
+html[data-theme="dark"] .accounting-table th,html[data-theme="dark"] .accounting-table td{border-bottom-color:#493950}
